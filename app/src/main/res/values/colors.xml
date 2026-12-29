@@ -1,6 +1,7 @@
 <resources>
     <color name="white">#FFFFFFFF</color>
     <color name="ic_launcher_background">#3A7FE8</color>
+    <color name="launcher_bg">#A83A32</color>
     <color name="app_background">#FFFFFFFF</color>
     <color name="card_background">#FFFFFFFF</color>
     <color name="card_stroke">#E5E7EB</color>

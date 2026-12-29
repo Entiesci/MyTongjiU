@@ -1,4 +1,4 @@
-# 同济教学系统 Android App
+# 我的同济大学 Android App
 
 基于 **Android WebView + 注入 userscript** 的移动端外壳，用于在独立 App 中访问 `https://1.tongji.edu.cn/` 并应用手机端适配脚本。
 
@@ -7,8 +7,8 @@
 ## 当前状态
 
 - 包名：`com.example.tongjimobile`
-- App 名称：同济教学系统
-- 版本：`1.3.1`
+- App 名称：我的同济大学
+- 版本：`1.3.2`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
