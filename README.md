@@ -8,11 +8,11 @@
 
 - 包名：`com.example.tongjimobile`
 - App 名称：同济教学系统
-- 版本：`1.2.0`
+- 版本：`1.3.0`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
-- 注入脚本版本：`2.0.40`
+- 注入脚本版本：`2.0.46`
 - 入口地址：`https://1.tongji.edu.cn/`
 
 已构建好的调试 APK：

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.0.40
+// @version      2.0.46
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -2426,6 +2426,163 @@
         border-color: #a9c9ff;
       }
 
+
+      /* ---------- 选课页面：去掉选课列表卡片；备注改为圆形 i 浮窗 ---------- */
+      .el-card.is-never-shadow:has(table.table-selected) {
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .el-card.is-never-shadow:has(table.table-selected) > .el-card__body {
+        padding: 0 !important;
+      }
+
+      .table-class tr td:nth-child(7) {
+        width: 44px !important;
+        padding: 8px 0 !important;
+        text-align: center !important;
+      }
+
+      .tj-remark-info {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 1.5px solid #3a7fe8;
+        border-radius: 50%;
+        background: #f5f9ff;
+        color: #3a7fe8;
+        font-size: 13px;
+        font-weight: 700;
+        font-style: normal;
+        line-height: 1;
+        vertical-align: middle;
+        cursor: pointer;
+        box-sizing: border-box;
+      }
+
+      .tj-remark-mask {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 9998;
+        background: rgba(15, 23, 42, 0.28);
+      }
+
+      .tj-remark-popover {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 9999;
+        width: min(320px, calc(100vw - 32px));
+        max-height: 60vh;
+        overflow-y: auto;
+        padding: 16px;
+        border-radius: 14px;
+        background: #fff;
+        color: #2b3b4e;
+        box-shadow: 0 16px 48px rgba(20, 40, 80, 0.28);
+        transform: translate(-50%, -50%);
+        box-sizing: border-box;
+      }
+
+      .tj-remark-title {
+        padding-right: 32px;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+
+      .tj-remark-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #f2f5f9;
+        color: #606266;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .tj-remark-body {
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+
+      /* ---------- 选课列表：去掉页面左右留白，表格贴边铺满 ---------- */
+      .edu-container:has(table.table-selected) > .el-main {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+      .edu-container:has(table.table-selected) .edu-page-warp {
+        width: 100% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+      .edu-container:has(table.table-selected) .el-row:has(table.table-selected) {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
+
+      .edu-container:has(table.table-selected) .el-col:has(table.table-selected) {
+        flex: 0 0 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+
+      /* ---------- 选课页面：删除顶部学生信息卡片 ---------- */
+      .el-card:has(.stu-info) {
+        display: none !important;
+      }
+
+
+      /* ---------- 选课列表：删除“选课类型”列 ---------- */
+      .table-selected tr th:nth-child(6),
+      .table-selected tr td:nth-child(6) {
+        display: none !important;
+      }
+
+
+      /* ---------- 选课详情表：合并“课程序号/教师”“已选/退课容量”列 ---------- */
+      .table-class tr td.tj-merge-source {
+        display: none !important;
+      }
+
+      .table-class tr td.tj-merge-extra {
+        display: inline;
+        font-weight: normal;
+        white-space: normal;
+        word-break: break-word;
+      }
+
+
+      /* ---------- 选课详情表：删除“状态”列 ---------- */
+      .table-class tr td:nth-child(8) {
+        display: none !important;
+      }
+
     }
 `;
 
@@ -2571,6 +2728,7 @@
     equalizeTimetableHeights();
     updateNoticeHeaderOffset();
     updateTabBarOffset();
+    mergeCourseDetailColumns();
   });
 
   /* ================= 表格多选列移到最后一列 ================= */
@@ -3313,6 +3471,164 @@
     container.style.setProperty('padding-top', top + 'px', 'important');
   }
 
+  /* ================= 选课详情：备注改成圆形 i 浮窗 ================= */
+  function closeRemarkPopover() {
+    const mask = document.getElementById('tj-remark-mask');
+    if (mask) mask.remove();
+    const popover = document.getElementById('tj-remark-popover');
+    if (popover) popover.remove();
+  }
+
+  function showRemarkPopover(text) {
+    closeRemarkPopover();
+
+    const mask = document.createElement('div');
+    mask.id = 'tj-remark-mask';
+    mask.className = 'tj-remark-mask';
+    mask.addEventListener('click', closeRemarkPopover);
+
+    const popover = document.createElement('div');
+    popover.id = 'tj-remark-popover';
+    popover.className = 'tj-remark-popover';
+
+    const title = document.createElement('div');
+    title.className = 'tj-remark-title';
+    title.textContent = '备注';
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tj-remark-close';
+    close.setAttribute('aria-label', '关闭备注');
+    close.textContent = '×';
+    close.addEventListener('click', closeRemarkPopover);
+
+    const body = document.createElement('div');
+    body.className = 'tj-remark-body';
+    body.textContent = text;
+
+    popover.appendChild(title);
+    popover.appendChild(close);
+    popover.appendChild(body);
+
+    document.body.appendChild(mask);
+    document.body.appendChild(popover);
+  }
+
+  function enhanceCourseRemarks() {
+    if (window.innerWidth > 768) {
+      closeRemarkPopover();
+      return;
+    }
+
+    const table = document.querySelector('.table-class');
+    if (!table) {
+      closeRemarkPopover();
+      return;
+    }
+
+    table.querySelectorAll('tr').forEach(function (row) {
+      if (row.classList.contains('head')) return;
+      const cells = row.children;
+      if (!cells || cells.length < 7) return;
+
+      const cell = cells[6];
+      if (cell.querySelector('.tj-remark-info')) return;
+
+      const text = (cell.textContent || '').trim();
+      if (!text) return;
+
+      cell.textContent = '';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tj-remark-info';
+      button.setAttribute('aria-label', '查看备注');
+      button.textContent = 'i';
+      button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        showRemarkPopover(text);
+      });
+
+      cell.appendChild(button);
+    });
+  }
+
+  /* ================= 选课详情表：合并“课程序号/教师”“已选/退课容量”列 ================= */
+  function applyMergedPair(first, second, wrapValue) {
+    if (!first || !second) return;
+    first.colSpan = 2;
+    first.classList.add('tj-merge-first');
+    second.classList.add('tj-merge-source');
+
+    let extra = null;
+    for (let i = 0; i < first.children.length; i++) {
+      if (first.children[i].classList.contains('tj-merge-extra')) {
+        extra = first.children[i];
+        break;
+      }
+    }
+
+    let value = (second.textContent || '').trim();
+    if (wrapValue && value) {
+      value = '【' + value + '】';
+    }
+    const extraText = ' / ' + value;
+    if (!extra) {
+      extra = document.createElement('span');
+      extra.className = 'tj-merge-extra';
+      extra.textContent = extraText;
+      first.appendChild(extra);
+    } else if (extra.textContent !== extraText) {
+      extra.textContent = extraText;
+    }
+  }
+
+  function resetCourseDetailColumns() {
+    document
+      .querySelectorAll('.table-class .tj-merge-first')
+      .forEach(function (cell) {
+        cell.removeAttribute('colspan');
+        cell.classList.remove('tj-merge-first');
+      });
+    document
+      .querySelectorAll('.table-class .tj-merge-source')
+      .forEach(function (cell) {
+        cell.classList.remove('tj-merge-source');
+      });
+    document
+      .querySelectorAll('.table-class .tj-merge-extra')
+      .forEach(function (extra) {
+        extra.remove();
+      });
+  }
+
+  function mergeCourseDetailColumns() {
+    const table = document.querySelector('.table-class');
+    if (!table) return;
+
+    if (window.innerWidth > 768) {
+      resetCourseDetailColumns();
+      return;
+    }
+
+    const head = table.querySelector('tr.head');
+    if (head) {
+      const headCells = head.children;
+      if (headCells.length >= 5) {
+        applyMergedPair(headCells[0], headCells[1]);
+        applyMergedPair(headCells[3], headCells[4]);
+      }
+    }
+
+    table.querySelectorAll('tr').forEach(function (row) {
+      if (row.classList.contains('head')) return;
+      const cells = row.children;
+      if (!cells || cells.length < 5) return;
+      applyMergedPair(cells[0], cells[1], false);
+      applyMergedPair(cells[3], cells[4], true);
+    });
+  }
+
   /* ================= 只自动关闭指定提示 ================= */
   const TARGET_TEXT = '学生不可使用未审核列表功能';
   const handled = new WeakSet();
@@ -3369,6 +3685,8 @@
     hideFullscreenButtons();
     updateNoticeHeaderOffset();
     updateTabBarOffset();
+    mergeCourseDetailColumns();
+    enhanceCourseRemarks();
     closeTargetAlert();
   }
 
@@ -3400,4 +3718,6 @@
   hideFullscreenButtons();
   updateNoticeHeaderOffset();
   updateTabBarOffset();
+  mergeCourseDetailColumns();
+  enhanceCourseRemarks();
 })();
