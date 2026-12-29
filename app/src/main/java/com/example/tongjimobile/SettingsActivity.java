@@ -64,7 +64,6 @@ public class SettingsActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         ((TextView) findViewById(R.id.appVersionValue)).setText(getAppVersion());
-        ((TextView) findViewById(R.id.packageNameValue)).setText(getPackageName());
         ((TextView) findViewById(R.id.scriptVersionValue)).setText(readScriptVersion());
 
         setupThemeSelector();

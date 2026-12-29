@@ -8,7 +8,7 @@
 
 - 包名：`com.example.tongjimobile`
 - App 名称：同济教学系统
-- 版本：`1.3.0`
+- 版本：`1.3.1`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
@@ -41,7 +41,7 @@ app/build/outputs/apk/debug/app-debug.apk
 - 返回键支持 WebView 后退
 - 适配 Android 状态栏/导航栏 Insets
 - 菜单浮层左上角齿轮按钮打开设置页（由 App 注入，不影响篡改猴脚本）
-- 设置页展示项目信息：应用版本、包名、注入脚本版本、适配站点、项目地址
+- 设置页展示项目信息：应用版本、注入脚本版本、适配站点、项目地址
 - 设置页支持外观切换：亮色 / 暗色 / 跟随系统
 - WebView 支持系统自动暗化（algorithmic darkening）
 - 设置页支持检查更新（GitHub Releases）

@@ -8,7 +8,6 @@
     <string name="settings_open">打开设置</string>
     <string name="project_info">项目信息</string>
     <string name="app_version">应用版本</string>
-    <string name="package_name">包名</string>
     <string name="script_version">注入脚本</string>
     <string name="site_label">适配站点</string>
     <string name="project_url_label">项目地址</string>
