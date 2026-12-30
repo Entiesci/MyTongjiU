@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.5.1
+// @version      2.5.3
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -18,6 +18,7 @@
   if (window.top !== window.self) return;
 
   var MOBILE_MAX = 768;
+  window.__tjA4Version = '2.5.3';
   var ACTIVE_COLOR = 'rgb(64, 92, 173)';
   var ICON_ACTIVE_COLOR = 'rgb(46, 92, 173)';
   var INACTIVE_COLOR = 'rgb(152, 152, 152)';
@@ -1655,6 +1656,26 @@
       event.stopPropagation();
       event.stopImmediatePropagation();
       window.location.href = 'https://1.tongji.edu.cn/workbench';
+    },
+    true
+  );
+
+  /* ================= 我的页“日程”入口：改为打开内置校历 ================= */
+  document.addEventListener(
+    'click',
+    function (event) {
+      var target = event.target;
+      if (!(target instanceof Element)) return;
+      var item = target.closest('.check-top > div');
+      if (!item) return;
+      if ((item.textContent || '').trim() !== '日程') return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      if (panelOpen) closePanel();
+      openSched();
     },
     true
   );

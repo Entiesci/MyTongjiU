@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.3.1
-// @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 我的 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
+// @version      1.4.0
+// @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 1 系统 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
 // @match        https://1.tongji.edu.cn/*
@@ -27,7 +27,7 @@
     { key: 'hall', label: '大厅' },
     { key: 'func', label: '功能' },
     { key: 'sched', label: '日程' },
-    { key: 'mine', label: '我的' }
+    { key: 'onesys', label: '1 系统' }
   ];
 
   var ICONS = {
@@ -53,10 +53,10 @@
       '<rect x="3" y="5" width="18" height="16" rx="3"/>' +
       '<path d="M3 10h18M8 3v4M16 3v4"/>' +
       '</svg>',
-    mine:
+    onesys:
       '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
-      '<circle cx="12" cy="8" r="4"/>' +
-      '<path d="M4 20.5c0-4.1 3.6-7 8-7s8 2.9 8 7z"/>' +
+      '<path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3z"/>' +
+      '<path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8z"/>' +
       '</svg>'
   };
 
@@ -932,12 +932,7 @@
 
   function onTabClick(key) {
     if (key === 'home') {
-      var path = window.location.pathname;
-      if (path !== '/workbench') {
-        window.location.href = WORKBENCH_URL;
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      window.location.href = ALL4U_BASE;
       return;
     }
 
@@ -955,8 +950,13 @@
       return;
     }
 
-    if (key === 'mine') {
-      window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+    if (key === 'onesys') {
+      var path = window.location.pathname;
+      if (path !== '/workbench') {
+        window.location.href = WORKBENCH_URL;
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
     if (key === 'hall') {
@@ -991,7 +991,7 @@
         ? menuOpen
         : key === 'sched'
           ? sched.open
-          : key === 'home' && !menuOpen && !sched.open;
+          : key === 'onesys' && !menuOpen && !sched.open;
       item.classList.toggle('tj-active', active);
       item.style.color = active ? ACTIVE_TEXT : INACTIVE;
       var svg = item.querySelector('svg');
