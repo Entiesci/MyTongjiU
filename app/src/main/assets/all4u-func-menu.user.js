@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.1.1
+// @version      2.1.2
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -40,6 +40,8 @@
     try {
       if (window.top !== window.self) return false;
       if (document.readyState !== 'loading') return false;
+      // App WebView 内不做 document.write 重写（WebView 无旧缓存问题，且重写可能导致白屏）
+      if (window.TongjiApp) return false;
       if (!/^\/tj-portal\//.test(window.location.pathname)) return false;
 
       var xhr = new XMLHttpRequest();
@@ -51,6 +53,7 @@
 
       var html = xhr.responseText || '';
       if (!html || html.indexOf('<script') === -1) return false;
+      if (html.indexOf('/tj-portal/page/static/js/app.') === -1) return false;
 
       var stamp = Date.now();
       var changed = false;
