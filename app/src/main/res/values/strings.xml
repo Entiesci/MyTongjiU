@@ -5,14 +5,13 @@
     <string name="download_started">开始下载：%1$s</string>
 
     <string name="settings">设置</string>
+    <string name="back">返回</string>
     <string name="settings_open">打开设置</string>
     <string name="project_info">项目信息</string>
     <string name="app_version">应用版本</string>
     <string name="script_version">注入脚本</string>
-    <string name="site_label">适配站点</string>
     <string name="project_url_label">项目地址</string>
     <string name="project_url">https://github.com/Entiesci/MyTongjiU</string>
-    <string name="site_url">https://1.tongji.edu.cn/</string>
     <string name="appearance_section">外观</string>
     <string name="theme_light">亮色</string>
     <string name="theme_dark">暗色</string>

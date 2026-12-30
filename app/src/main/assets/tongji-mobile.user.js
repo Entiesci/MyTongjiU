@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.0.46
+// @version      2.1.1
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -2583,6 +2583,365 @@
         display: none !important;
       }
 
+
+      /* ---------- 选课详情：仅显示未满课程开关 ---------- */
+      .edu-page-title:has(.tj-not-full-toggle) {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tj-not-full-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        color: #606266;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .tj-not-full-toggle input {
+        position: absolute;
+        width: 0;
+        height: 0;
+        opacity: 0;
+      }
+
+      .tj-not-full-switch {
+        position: relative;
+        display: inline-block;
+        flex: 0 0 auto;
+        width: 34px;
+        height: 20px;
+        border-radius: 999px;
+        background: #d9dee7;
+        transition: background 0.2s;
+      }
+
+      .tj-not-full-switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        transition: transform 0.2s;
+      }
+
+      .tj-not-full-toggle input:checked + .tj-not-full-switch {
+        background: #3a7fe8;
+      }
+
+      .tj-not-full-toggle input:checked + .tj-not-full-switch::after {
+        transform: translateX(14px);
+      }
+
+      .table-class tr.tj-row-full {
+        display: none !important;
+      }
+
+
+      /* ---------- 课表：极简课表结构（保留原有配色） ---------- */
+      .edu-container:has(.classTimeTable) > .el-main {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body {
+        padding: 6px !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title {
+        margin: 6px 4px 10px !important;
+        font-size: 16px !important;
+      }
+
+      .edu-page-warp .classTimeTable {
+        width: calc(100% + (100% - 76px) / 6 + 4px) !important;
+        min-width: 0 !important;
+        border-collapse: separate !important;
+        border-spacing: 3px 2px !important;
+        table-layout: fixed !important;
+        background: transparent !important;
+      }
+
+      .edu-page-warp .classTimeTable tr {
+        background: transparent !important;
+      }
+
+      .edu-page-warp .classTimeTable th,
+      .edu-page-warp .classTimeTable td {
+        border: 0 !important;
+        background: transparent !important;
+        color: #4c5c70 !important;
+        box-sizing: border-box;
+        vertical-align: middle;
+      }
+
+      /* 表头：第N周 + 周一..周日 + 日期 */
+      .edu-page-warp .classTimeTable th {
+        height: 50px !important;
+        padding: 5px 1px !important;
+        border-radius: 12px !important;
+        background: #eaebf3 !important;
+        font-weight: 400 !important;
+        line-height: 1.25 !important;
+      }
+
+      .edu-page-warp .classTimeTable th:first-child {
+        width: 48px !important;
+        min-width: 48px !important;
+        max-width: 48px !important;
+      }
+
+      .edu-page-warp .classTimeTable th:not(:first-child) {
+        width: auto !important;
+      }
+
+      .tj-tt-week {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        line-height: 1.1;
+      }
+
+      .tj-tt-week-label {
+        color: #4c5c70;
+        font-size: 9px;
+        line-height: 1.1;
+      }
+
+      .tj-tt-week-num {
+        color: #705bcf;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+
+      .tj-tt-day {
+        color: #2b3b4e;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .tj-tt-date {
+        margin-top: 1px;
+        color: #8896a7;
+        font-size: 9px;
+        line-height: 1.2;
+      }
+
+      .edu-page-warp .classTimeTable th.tj-tt-today .tj-tt-day,
+      .edu-page-warp .classTimeTable th.tj-tt-today .tj-tt-date {
+        color: #705bcf !important;
+      }
+
+      /* 左侧时间列 */
+      .edu-page-warp .classTimeTable td.weekHeader {
+        width: 48px !important;
+        min-width: 48px !important;
+        max-width: 48px !important;
+        height: 40px !important;
+        padding: 3px 1px !important;
+        border-radius: 10px !important;
+        background: #f6f7fb !important;
+        text-align: center !important;
+        white-space: normal !important;
+      }
+
+      .tj-tt-num {
+        color: #2b3b4e;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+
+      .tj-tt-time {
+        margin-top: 1px;
+        color: #8896a7;
+        font-size: 7px;
+        line-height: 1.25;
+        letter-spacing: -0.3px;
+      }
+
+      /* 课程卡片 */
+      .edu-page-warp .classTimeTable td > div {
+        padding: 0 !important;
+        overflow: visible !important;
+        line-height: normal !important;
+      }
+
+      .edu-page-warp .classTimeTable .el-popover__reference {
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 52px !important;
+        border-radius: 12px !important;
+        background: #705bcf !important;
+        box-shadow: 0 2px 6px rgba(112, 91, 207, 0.18);
+        overflow: hidden !important;
+      }
+
+      .edu-page-warp .classTimeTable .el-popover__reference > div {
+        overflow: visible !important;
+        padding: 5px 4px !important;
+        color: #fff !important;
+        font-size: 9px !important;
+        line-height: 1.3 !important;
+        text-align: left !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        box-sizing: border-box;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-name {
+        margin-bottom: 3px;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.3;
+        word-break: break-word;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-loc {
+        margin-bottom: 2px;
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 8.5px;
+        line-height: 1.3;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-teachers {
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 8px;
+        line-height: 1.3;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-id {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 7.5px;
+      }
+
+      /* 每两节课一组：组间仅留很窄的间距 */
+      .edu-page-warp .classTimeTable tr.tj-tt-pair-start > td {
+        border-top: 2px solid transparent !important;
+      }
+
+
+      /* ---------- 同一时间多门课程：只显示一门，右上角 +N 角标 ---------- */
+      .edu-page-warp .classTimeTable .el-popover__reference.tj-tt-multi {
+        position: relative !important;
+        overflow: visible !important;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-multi > div {
+        border-bottom: 0 !important;
+      }
+
+      .edu-page-warp .classTimeTable .tj-tt-more {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: #fff;
+        color: #705bcf;
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+        box-sizing: border-box;
+        pointer-events: none;
+      }
+
+
+      .edu-page-warp .classTimeTable .tj-tt-weeks {
+        margin-top: 3px;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 8px;
+        line-height: 1.3;
+        letter-spacing: -0.2px;
+        word-break: break-word;
+      }
+
+
+      /* ---------- 学年学期选择移到“学生课表”标题右侧，隐藏原筛选卡片 ---------- */
+      .el-card.conditionFilter.tj-tt-filter-moved {
+        display: none !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title.tj-tt-title-row {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 4px 10px !important;
+        font-size: 16px !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title.tj-tt-title-row > span:first-child {
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term {
+        flex: 1 1 auto !important;
+        float: none !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term .el-form-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0 !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term .el-form-item__label {
+        float: none !important;
+        width: auto !important;
+        padding: 0 4px 0 0 !important;
+        color: #606266;
+        font-size: 12px !important;
+        line-height: 30px !important;
+        white-space: nowrap;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term .el-form-item__content {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-left: 0 !important;
+        line-height: 30px !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term .el-input {
+        width: 100% !important;
+      }
+
+      .edu-page-warp .el-card:has(.classTimeTable) > .el-card__body > .edu-page-title .tj-tt-term .el-input__inner {
+        height: 30px !important;
+        padding: 0 24px 0 8px !important;
+        font-size: 12px !important;
+        line-height: 30px !important;
+      }
+
     }
 `;
 
@@ -2695,6 +3054,7 @@
     // 先恢复自然高度，量出每个课程块本身需要多高
     blocks.forEach(function (b) {
       b.style.removeProperty('height');
+      b.style.removeProperty('min-height');
     });
 
     const rows = Array.from(table.rows);
@@ -2718,17 +3078,19 @@
         if (h > max) max = h;
       });
       list.forEach(function (b) {
-        b.style.setProperty('height', max + 'px', 'important');
+        b.style.setProperty('min-height', max + 'px', 'important');
       });
     });
   }
 
   window.addEventListener('resize', function () {
     lastTimetableSignature = '';
+    enhanceTimetable();
     equalizeTimetableHeights();
     updateNoticeHeaderOffset();
     updateTabBarOffset();
     mergeCourseDetailColumns();
+    ensureNotFullToggle();
   });
 
   /* ================= 表格多选列移到最后一列 ================= */
@@ -3014,16 +3376,28 @@
       const labelEl = node.querySelector('.el-cascader-node__label');
       const title = (labelEl ? labelEl.textContent : node.textContent).trim();
 
-      setTimeout(function () {
+      function tryShowSecond(attempt) {
         const currentBox = document.querySelector('.edu-menus-box .menus-box');
         if (!currentBox) return;
         const second = currentBox.querySelector('.el-cascader-menu:nth-child(2)');
-        if (!second) return;
-        if (title) second.setAttribute('data-menu-title', title);
-        popupLevel = 2;
-        ensureMenuPopup();
-        showPopupLevel(2);
-      }, 0);
+        if (second) {
+          if (title) second.setAttribute('data-menu-title', title);
+          popupLevel = 2;
+          ensureMenuPopup();
+          showPopupLevel(2);
+          return;
+        }
+        // 二级菜单列由 Element UI 异步插入，首次点击时需等待其渲染
+        if (attempt < 10 && node.isConnected) {
+          setTimeout(function () {
+            tryShowSecond(attempt + 1);
+          }, 30);
+        }
+      }
+
+      setTimeout(function () {
+        tryShowSecond(0);
+      }, 30);
     },
     true
   );
@@ -3216,14 +3590,8 @@
 
         const menu = getMenu();
         if (menu) {
-          if (
-            menu.contains(startTarget) &&
-            !startTarget.closest(
-              'button, a, input, textarea, select, .el-cascader-node, .tj-menu-other-title'
-            )
-          ) {
-            dragMode = 'close';
-          }
+          // 菜单打开时，任意位置左滑都可关闭菜单
+          dragMode = 'close';
         } else if (
           startX <= 120 &&
           !hasVisibleDialog() &&
@@ -3311,14 +3679,8 @@
         const menuBox = getMenu();
 
         if (menuBox) {
-          if (dx > 0 || !menuBox.contains(startTarget)) return;
-          if (
-            startTarget.closest(
-              'button, a, input, textarea, select, .el-cascader-node, .tj-menu-other-title'
-            )
-          ) {
-            return;
-          }
+          // 菜单打开时，任意位置左滑都可关闭菜单
+          if (dx >= 0) return;
           finishDrag(false);
           return;
         }
@@ -3629,6 +3991,416 @@
     });
   }
 
+  /* ================= 选课详情：仅显示未满课程开关 ================= */
+  let onlyNotFull = false;
+
+  function applyNotFullFilter(table) {
+    if (!table) return;
+    table.querySelectorAll('tr').forEach(function (row) {
+      if (row.classList.contains('head')) return;
+      const cells = row.children;
+      if (!cells || cells.length < 4) return;
+
+      const text = (cells[3].textContent || '').trim();
+      const match = text.match(/(\d+)\s*\/\s*(\d+)/);
+      let full = false;
+      if (match) {
+        const selected = parseInt(match[1], 10);
+        const limit = parseInt(match[2], 10);
+        if (!isNaN(selected) && !isNaN(limit) && limit > 0) {
+          full = selected >= limit;
+        }
+      }
+
+      row.classList.toggle('tj-row-full', onlyNotFull && full);
+    });
+  }
+
+  function ensureNotFullToggle() {
+    if (window.innerWidth > 768) return;
+
+    const table = document.querySelector('.table-class');
+    if (!table) return;
+
+    const card = table.closest('.el-card') || table.closest('.el-card__body');
+    if (!card) return;
+    const title = card.querySelector('.edu-page-title');
+    if (!title) return;
+
+    let toggle = title.querySelector('.tj-not-full-toggle');
+    if (!toggle) {
+      toggle = document.createElement('label');
+      toggle.className = 'tj-not-full-toggle';
+
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('aria-label', '仅显示未满课程');
+      input.checked = onlyNotFull;
+
+      const switchEl = document.createElement('span');
+      switchEl.className = 'tj-not-full-switch';
+
+      const text = document.createElement('span');
+      text.textContent = '仅显示未满课程';
+
+      toggle.appendChild(input);
+      toggle.appendChild(switchEl);
+      toggle.appendChild(text);
+
+      input.addEventListener('change', function () {
+        onlyNotFull = input.checked;
+        applyNotFullFilter(document.querySelector('.table-class'));
+      });
+
+      title.appendChild(toggle);
+    } else {
+      const input = toggle.querySelector('input');
+      if (input && input.checked !== onlyNotFull) input.checked = onlyNotFull;
+    }
+
+    applyNotFullFilter(table);
+  }
+
+  /* ================= 课表：重构为极简课表结构（保留原配色） ================= */
+  const TT_PERIOD_TIMES = {
+    1: ['08:00', '08:45'],
+    2: ['08:50', '09:35'],
+    3: ['10:00', '10:45'],
+    4: ['10:50', '11:35'],
+    5: ['13:30', '14:15'],
+    6: ['14:20', '15:05'],
+    7: ['15:30', '16:15'],
+    8: ['16:20', '17:05'],
+    9: ['18:30', '19:15'],
+    10: ['19:20', '20:05'],
+    11: ['20:10', '20:55']
+  };
+
+  const TT_DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch];
+    });
+  }
+
+  function getTimetableWeekNumber() {
+    const tags = Array.from(document.querySelectorAll('.edu-header .el-tag'));
+    for (let i = 0; i < tags.length; i++) {
+      const match = (tags[i].textContent || '').match(/第\s*(\d+)\s*周/);
+      if (match) return match[1];
+    }
+    return '';
+  }
+
+  function buildTimetableHeader(table) {
+    const headerRow = table.rows[0];
+    if (!headerRow) return;
+    const ths = Array.from(headerRow.children);
+    if (ths.length < 8) return;
+
+    const week = getTimetableWeekNumber();
+    const weekHtml =
+      '<div class="tj-tt-week">' +
+      '<div class="tj-tt-week-label">第</div>' +
+      '<div class="tj-tt-week-num">' + escapeHtml(week || '-') + '</div>' +
+      '<div class="tj-tt-week-label">周</div>' +
+      '</div>';
+    if (ths[0].innerHTML !== weekHtml) ths[0].innerHTML = weekHtml;
+
+    const now = new Date();
+    const todayIndex = (now.getDay() + 6) % 7;
+    const monday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - todayIndex
+    );
+
+    for (let i = 1; i < 8 && i < ths.length; i++) {
+      const th = ths[i];
+      const dayIndex = i - 1;
+      const d = new Date(
+        monday.getFullYear(),
+        monday.getMonth(),
+        monday.getDate() + dayIndex
+      );
+      const dateText =
+        (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0');
+      const isToday = dayIndex === todayIndex;
+      const html =
+        '<div class="tj-tt-day">' + TT_DAY_NAMES[dayIndex] + '</div>' +
+        '<div class="tj-tt-date">' + (isToday ? '今天' : dateText) + '</div>';
+      if (th.innerHTML !== html) th.innerHTML = html;
+      th.classList.toggle('tj-tt-today', isToday);
+    }
+  }
+
+  function buildTimetableTimes(table) {
+    Array.from(table.querySelectorAll('td.weekHeader')).forEach(function (td) {
+      const match = (td.textContent || '').match(/第\s*(\d+)\s*节/);
+      if (!match) return;
+      const period = parseInt(match[1], 10);
+      const times = TT_PERIOD_TIMES[period];
+      if (!times) return;
+      const html =
+        '<div class="tj-tt-num">' + period + '</div>' +
+        '<div class="tj-tt-time">' + times[0] + '<br>' + times[1] + '</div>';
+      if (td.innerHTML !== html) td.innerHTML = html;
+    });
+  }
+
+  function markTimetableRows(table) {
+    Array.from(table.rows).forEach(function (row, index) {
+      if (index === 0) return;
+      row.classList.toggle(
+        'tj-tt-pair-start',
+        index >= 3 && index % 2 === 1
+      );
+    });
+  }
+
+  function parseTimetableCourse(raw) {
+    const text = (raw || '').replace(/[\r\n\t]+/g, ' ').trim();
+    if (!text) return null;
+
+    const brackets = Array.from(text.matchAll(/\[([^\]]+)\]/g));
+    if (!brackets.length) return null;
+    const last = brackets[brackets.length - 1];
+    const weeks = last[1];
+    const location = text.slice(last.index + last[0].length).trim();
+    const before = text.slice(0, last.index).trim();
+
+    const parts = before.split(/\s{2,}/);
+    if (parts.length < 2) return null;
+
+    const teachersPart = parts[0].trim();
+    const coursePart = parts.slice(1).join(' ').trim();
+    if (!coursePart) return null;
+
+    let courseName = coursePart;
+    let courseCode = '';
+    const codeMatch = coursePart.match(/\(([A-Za-z0-9]+)\)\s*$/);
+    if (codeMatch) {
+      courseCode = codeMatch[1];
+      courseName = coursePart.slice(0, codeMatch.index).trim();
+    }
+    if (!courseName) return null;
+
+    const teachers = teachersPart
+      .split(',')
+      .map(function (item) {
+        const m = item.trim().match(/^(.*?)\((\d+)\)$/);
+        return m
+          ? { name: m[1].trim(), id: m[2] }
+          : { name: item.trim(), id: '' };
+      })
+      .filter(function (item) {
+        return item.name;
+      });
+    if (!teachers.length) return null;
+
+    return {
+      courseName: courseName,
+      courseCode: courseCode,
+      location: location,
+      weeks: weeks,
+      teachers: teachers
+    };
+  }
+
+  function formatTimetableCards(table) {
+    table
+      .querySelectorAll('.el-popover__reference > div')
+      .forEach(function (box) {
+        if (!box.querySelector('.tj-tt-name') || !box.dataset.tjRaw) {
+          box.dataset.tjRaw = box.textContent || '';
+        }
+        const data = parseTimetableCourse(box.dataset.tjRaw);
+        if (!data) return;
+
+        const teachersHtml = data.teachers
+          .map(function (teacher) {
+            return (
+              '<span class="tj-tt-teacher">' +
+              escapeHtml(teacher.name) +
+              (teacher.id
+                ? '<span class="tj-tt-id">(' + escapeHtml(teacher.id) + ')</span>'
+                : '') +
+              '</span>'
+            );
+          })
+          .join(' ');
+
+        const weeksText = (data.weeks || '').replace(/\s+/g, '');
+        const html =
+          '<div class="tj-tt-name">' + escapeHtml(data.courseName) + '</div>' +
+          (data.location
+            ? '<div class="tj-tt-loc">' + escapeHtml(data.location) + '</div>'
+            : '') +
+          '<div class="tj-tt-teachers">' + teachersHtml + '</div>' +
+          (weeksText
+            ? '<div class="tj-tt-weeks">' + escapeHtml(weeksText) + '周</div>'
+            : '');
+
+        if (box.innerHTML !== html) box.innerHTML = html;
+      });
+  }
+
+  function getCourseEntries(card) {
+    return Array.from(card.children).filter(function (el) {
+      return el.tagName === 'DIV';
+    });
+  }
+
+  function getSortedCourseEntries(card) {
+    const entries = getCourseEntries(card);
+    if (entries.length < 2) return entries;
+
+    const offline = [];
+    const online = [];
+    entries.forEach(function (entry) {
+      const text = entry.dataset.tjRaw || entry.textContent || '';
+      if (/线上|在线|网课/.test(text)) {
+        online.push(entry);
+      } else {
+        offline.push(entry);
+      }
+    });
+    return offline.concat(online);
+  }
+
+  function applyCourseEntryState(card) {
+    const entries = getSortedCourseEntries(card);
+    if (entries.length < 2) return;
+
+    let index = card.__tjEntryIndex || 0;
+    if (index >= entries.length) index = 0;
+    card.__tjEntryIndex = index;
+
+    entries.forEach(function (entry, i) {
+      entry.style.display = i === index ? '' : 'none';
+    });
+
+    let badge = null;
+    for (let i = 0; i < card.children.length; i++) {
+      if (card.children[i].classList.contains('tj-tt-more')) {
+        badge = card.children[i];
+        break;
+      }
+    }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'tj-tt-more';
+      card.appendChild(badge);
+    }
+    const more = '+' + (entries.length - 1);
+    if (badge.textContent !== more) badge.textContent = more;
+    card.classList.add('tj-tt-multi');
+  }
+
+  function collapseSameTimeCourses(table) {
+    table.querySelectorAll('.el-popover__reference').forEach(function (card) {
+      const entries = getCourseEntries(card);
+      if (entries.length >= 2) {
+        applyCourseEntryState(card);
+      } else {
+        card.classList.remove('tj-tt-multi');
+        for (let i = card.children.length - 1; i >= 0; i--) {
+          if (card.children[i].classList.contains('tj-tt-more')) {
+            card.children[i].remove();
+          }
+        }
+      }
+    });
+  }
+
+  function setupTimetableCourseSwitch() {
+    function blockMultiCourseHover(event) {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const card = target.closest('.classTimeTable .el-popover__reference');
+      if (!card) return;
+      if (getCourseEntries(card).length < 2) return;
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    }
+
+    document.addEventListener('mouseenter', blockMultiCourseHover, true);
+    document.addEventListener('mouseover', blockMultiCourseHover, true);
+    document.addEventListener('pointerenter', blockMultiCourseHover, true);
+    document.addEventListener('pointerover', blockMultiCourseHover, true);
+
+    document.addEventListener(
+      'click',
+      function (event) {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const card = target.closest('.classTimeTable .el-popover__reference');
+        if (!card) return;
+
+        const entries = getSortedCourseEntries(card);
+        if (entries.length < 2) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+
+        card.__tjEntryIndex = ((card.__tjEntryIndex || 0) + 1) % entries.length;
+        applyCourseEntryState(card);
+      },
+      true
+    );
+  }
+
+  function moveTermSelectToTitle(table) {
+    const card = table.closest('.el-card');
+    const body = table.closest('.el-card__body');
+    if (!card || !body) return;
+
+    const title = body.querySelector(':scope > .edu-page-title');
+    if (!title) return;
+
+    const filterCard = document.querySelector('.el-card.conditionFilter');
+    if (!filterCard) return;
+
+    let termItem = null;
+    filterCard.querySelectorAll('.el-form-item').forEach(function (item) {
+      if (!termItem && (item.textContent || '').indexOf('学年学期') !== -1) {
+        termItem = item;
+      }
+    });
+    if (!termItem) return;
+
+    const col = termItem.closest('.el-col') || termItem;
+    col.classList.add('tj-tt-term');
+    title.classList.add('tj-tt-title-row');
+
+    if (col.parentElement !== title) {
+      title.appendChild(col);
+    }
+    filterCard.classList.add('tj-tt-filter-moved');
+  }
+
+  function enhanceTimetable() {
+    if (window.innerWidth > 768) return;
+    const table = document.querySelector('.classTimeTable');
+    if (!table) return;
+
+    buildTimetableHeader(table);
+    buildTimetableTimes(table);
+    markTimetableRows(table);
+    formatTimetableCards(table);
+    collapseSameTimeCourses(table);
+    moveTermSelectToTitle(table);
+  }
+
   /* ================= 只自动关闭指定提示 ================= */
   const TARGET_TEXT = '学生不可使用未审核列表功能';
   const handled = new WeakSet();
@@ -3675,6 +4447,7 @@
     if (!document.querySelector('.edu-menus-box')) popupLevel = 2;
     ensureTabToggle();
     ensureShortcutIcons();
+    enhanceTimetable();
     equalizeTimetableHeights();
     moveSelectionColumnsToEnd();
     autoOpenTopMenu();
@@ -3687,6 +4460,7 @@
     updateTabBarOffset();
     mergeCourseDetailColumns();
     enhanceCourseRemarks();
+    ensureNotFullToggle();
     closeTargetAlert();
   }
 
@@ -3705,9 +4479,11 @@
 
   setupSwipeGestures();
   setupNoticeMoreLink();
+  setupTimetableCourseSwitch();
   schedule();
   ensureTabToggle();
   ensureShortcutIcons();
+  enhanceTimetable();
   equalizeTimetableHeights();
   moveSelectionColumnsToEnd();
   autoOpenTopMenu();
@@ -3720,4 +4496,5 @@
   updateTabBarOffset();
   mergeCourseDetailColumns();
   enhanceCourseRemarks();
+  ensureNotFullToggle();
 })();

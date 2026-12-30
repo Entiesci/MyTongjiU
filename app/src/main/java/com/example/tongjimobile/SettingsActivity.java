@@ -60,8 +60,7 @@ public class SettingsActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
-        com.google.android.material.appbar.MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
         ((TextView) findViewById(R.id.appVersionValue)).setText(getAppVersion());
         ((TextView) findViewById(R.id.scriptVersionValue)).setText(readScriptVersion());
