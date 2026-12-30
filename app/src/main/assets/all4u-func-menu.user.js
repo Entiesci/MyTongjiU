@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.1.2
+// @version      2.2.1
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -203,7 +203,16 @@
     '.tj-sc-sheet-close{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:16px;line-height:28px;text-align:center;cursor:pointer}',
     '.tj-sc-sheet-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0;font-size:11px;color:#606266}',
     '.tj-sc-sheet-body{font-size:13px;line-height:1.7;color:#4a5568;word-break:break-word}',
-    '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}'
+    '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
+    /* ===== 子页面自注入底部导航 ===== */
+    'html.tj-all4u-ttb-on body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px)) !important}',
+    '#tj-all4u-ttb{position:fixed;left:0;right:0;bottom:0;z-index:1300;display:flex;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border-top:1px solid #eceff4;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+    '#tj-all4u-ttb .tj-ttb-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;margin:0;padding:0;border:0;background:transparent;color:rgb(152,152,152);font-size:12px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}',
+    '#tj-all4u-ttb .tj-ttb-item:active{opacity:.75}',
+    '#tj-all4u-ttb .tj-ttb-item svg{display:block;flex:0 0 auto}',
+    '#tj-all4u-ttb .tj-ttb-item span{display:block;white-space:nowrap}',
+    '#tj-all4u-ttb .tj-ttb-item.tj-active{color:rgb(64,92,173)}',
+    '#tj-all4u-ttb .tj-ttb-item.tj-active svg{color:rgb(46,92,173)}'
   ].join('');
 
   /* ================= 状态 ================= */
@@ -454,19 +463,21 @@
     renderGrid();
     listStack = [];
 
-    var bar = document.querySelector('.van-tabbar');
-    var height = bar ? Math.round(bar.getBoundingClientRect().height) : 50;
+    var bar = document.querySelector('.van-tabbar') || document.getElementById('tj-all4u-ttb');
+    var height = bar ? Math.round(bar.getBoundingClientRect().height) : 56;
     panel.style.bottom = height + 'px';
     panel.classList.add('tj-open');
     panelOpen = true;
     openedUrl = window.location.href;
     setTabActive(true);
+    updateSubTabActive();
   }
 
   function closePanel() {
     if (panel) panel.classList.remove('tj-open');
     panelOpen = false;
     setTabActive(false);
+    updateSubTabActive();
   }
 
 
@@ -1278,13 +1289,14 @@
     ensureStyle();
     if (panelOpen) closePanel();
     ensureSchedPanel();
-    var bar = document.querySelector('.van-tabbar');
-    var height = bar ? Math.round(bar.getBoundingClientRect().height) : 50;
+    var bar = document.querySelector('.van-tabbar') || document.getElementById('tj-all4u-ttb');
+    var height = bar ? Math.round(bar.getBoundingClientRect().height) : 56;
     sched.panel.style.bottom = height + 'px';
     sched.panel.classList.add('tj-open');
     sched.open = true;
     sched.openedUrl = window.location.href;
     setSchedTabActive(true);
+    updateSubTabActive();
     if (!sched.semester || Date.now() - sched.loadedAt > 5 * 60 * 1000) {
       loadSchedData();
     } else {
@@ -1296,6 +1308,7 @@
     if (sched.panel) sched.panel.classList.remove('tj-open');
     sched.open = false;
     setSchedTabActive(false);
+    updateSubTabActive();
   }
 
   var CAL_ICON =
@@ -1325,6 +1338,125 @@
       iconWrap.innerHTML = '<div class="tj-sched-icon">' + CAL_ICON + '</div>';
     }
     if (sched.open) setSchedTabActive(true);
+  }
+
+
+  /* ================= 移动门户子页面：自注入底部导航 ================= */
+  var ALL4U_ROUTES = {
+    home: '/tj-portal/page/mobile/index',
+    hall: '/tj-portal/page/mobile/home',
+    mine: '/tj-portal/page/mobile/my'
+  };
+
+  var SUB_TAB_ICONS = {
+    home:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M12 3.2 2.6 11.3a.8.8 0 0 0 .5 1.4H5v7.1c0 .4.3.7.7.7h4.1v-5.6h4.4v5.6h4.1c.4 0 .7-.3.7-.7v-7.1h1.9a.8.8 0 0 0 .5-1.4L12 3.2z"/>' +
+      '<rect x="10.3" y="14" width="3.4" height="6.5" fill="#fff"/>' +
+      '</svg>',
+    hall:
+      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
+      '<rect x="2.5" y="4" width="19" height="15" rx="3" fill="currentColor"/>' +
+      '<path d="M6.5 13.5l3.2-4 3 2.8 4.6-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>',
+    func:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+      '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>' +
+      '</svg>',
+    sched:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="5" width="18" height="16" rx="3"/>' +
+      '<path d="M3 10h18M8 3v4M16 3v4"/>' +
+      '</svg>',
+    mine:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+      '<circle cx="12" cy="8" r="4"/>' +
+      '<path d="M4 20.5c0-4.1 3.6-7 8-7s8 2.9 8 7z"/>' +
+      '</svg>'
+  };
+
+  var SUB_TABS = [
+    { key: 'home', label: '首页' },
+    { key: 'hall', label: '大厅' },
+    { key: 'func', label: '功能' },
+    { key: 'sched', label: '日程' },
+    { key: 'mine', label: '我的' }
+  ];
+
+  function ensureSubpageTabbar() {
+    var existing = document.getElementById('tj-all4u-ttb');
+    var siteBar = document.querySelector('.van-tabbar');
+
+    if (!isMobile() || siteBar) {
+      if (existing) existing.remove();
+      document.documentElement.classList.remove('tj-all4u-ttb-on');
+      return;
+    }
+    if (!document.body) return;
+
+    if (!existing) {
+      existing = document.createElement('nav');
+      existing.id = 'tj-all4u-ttb';
+      existing.setAttribute('aria-label', '底部导航');
+      SUB_TABS.forEach(function (tab) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tj-ttb-item';
+        btn.setAttribute('data-tab', tab.key);
+        btn.innerHTML = SUB_TAB_ICONS[tab.key] + '<span>' + tab.label + '</span>';
+        btn.addEventListener('click', function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          onSubTabClick(tab.key);
+        });
+        existing.appendChild(btn);
+      });
+      document.body.appendChild(existing);
+    }
+
+    document.documentElement.classList.add('tj-all4u-ttb-on');
+    updateSubTabActive();
+  }
+
+  function onSubTabClick(key) {
+    if (key === 'func') {
+      if (panelOpen) closePanel();
+      else openPanel();
+      return;
+    }
+    if (key === 'sched') {
+      if (sched.open) closeSched();
+      else openSched();
+      return;
+    }
+    var path = ALL4U_ROUTES[key];
+    if (!path) return;
+    if (panelOpen) closePanel();
+    if (sched.open) closeSched();
+    if (window.location.pathname === path) return;
+    window.location.href = 'https://all4u.tongji.edu.cn' + path;
+  }
+
+  function updateSubTabActive() {
+    var el = document.getElementById('tj-all4u-ttb');
+    if (!el) return;
+    var path = window.location.pathname;
+    Array.prototype.forEach.call(el.querySelectorAll('.tj-ttb-item'), function (item) {
+      var key = item.getAttribute('data-tab');
+      var active = false;
+      if (key === 'func') active = panelOpen;
+      else if (key === 'sched') active = sched.open;
+      else if (key === 'home') active = path.indexOf(ALL4U_ROUTES.home) === 0;
+      else if (key === 'hall') active = path.indexOf(ALL4U_ROUTES.hall) === 0;
+      else if (key === 'mine') active = path.indexOf(ALL4U_ROUTES.mine) === 0;
+      item.classList.toggle('tj-active', active);
+      item.style.color = active ? ACTIVE_COLOR : INACTIVE_COLOR;
+      var svg = item.querySelector('svg');
+      if (svg) svg.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
+    });
   }
 
   /* ================= 底部导航插入“功能” ================= */
@@ -1482,6 +1614,7 @@
       scheduled = false;
       ensureStyle();
       ensureTab();
+      ensureSubpageTabbar();
       renameHomeNoticeTitle();
       if (panelOpen && openedUrl && openedUrl !== window.location.href) {
         closePanel();
@@ -1492,9 +1625,15 @@
     });
   }
 
+  var inited = false;
+
   function init() {
+    if (inited) return;
+    inited = true;
     ensureStyle();
     ensureTab();
+    ensureSubpageTabbar();
+    renameHomeNoticeTitle();
     handleHashTab();
 
     new MutationObserver(schedule).observe(document.documentElement, {
@@ -1502,16 +1641,25 @@
       subtree: true
     });
 
+    // 兜底心跳：document.write 重写文档后 MutationObserver 可能挂到旧节点上
+    setInterval(function () {
+      ensureStyle();
+      ensureTab();
+      ensureSubpageTabbar();
+      updateSubTabActive();
+    }, 1000);
+
     window.addEventListener('resize', function () {
       ensureTab();
+      ensureSubpageTabbar();
       if (panelOpen && panel) {
-        var bar = document.querySelector('.van-tabbar');
-        var height = bar ? Math.round(bar.getBoundingClientRect().height) : 50;
+        var bar = document.querySelector('.van-tabbar') || document.getElementById('tj-all4u-ttb');
+        var height = bar ? Math.round(bar.getBoundingClientRect().height) : 56;
         panel.style.bottom = height + 'px';
       }
       if (sched.open && sched.panel) {
-        var bar2 = document.querySelector('.van-tabbar');
-        var height2 = bar2 ? Math.round(bar2.getBoundingClientRect().height) : 50;
+        var bar2 = document.querySelector('.van-tabbar') || document.getElementById('tj-all4u-ttb');
+        var height2 = bar2 ? Math.round(bar2.getBoundingClientRect().height) : 56;
         sched.panel.style.bottom = height2 + 'px';
       }
     });
