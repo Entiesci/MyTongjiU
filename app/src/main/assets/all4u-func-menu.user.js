@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.6.8
+// @version      2.6.10
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -564,6 +564,7 @@
   }
 
   function checkLoadingState() {
+    if (APP_MODE) return; // App 内使用原生刷新按钮
     if (location.protocol === 'file:') return;
     if (!isMobile()) {
       if (refreshBtn) refreshBtn.classList.remove('tj-show');
@@ -1119,7 +1120,7 @@
       body.innerHTML =
         '<div class="tj-sc-error"><div>' + escapeHtml(sched.error) + '</div>' +
         '<button type="button" class="tj-sc-retry">重新加载</button>' +
-        '<div class="tj-sc-hint">需要先在浏览器登录 1 系统（1.tongji.edu.cn）</div></div>';
+        '<div class="tj-sc-hint">需要在右下角“1 系统”中登录</div></div>';
       return;
     }
     var sem = sched.semester;

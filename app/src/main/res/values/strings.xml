@@ -42,4 +42,5 @@
     <string name="nav_one">1 系统</string>
     <string name="nav_portal">门户</string>
     <string name="refresh">刷新</string>
+    <string name="refresh_tip">加载不出来点这个有奇效哦</string>
 </resources>

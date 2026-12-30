@@ -117,18 +117,26 @@ public class MainActivity extends AppCompatActivity {
     private final Handler navHandler = new Handler(Looper.getMainLooper());
     private boolean navPolling = false;
     private String navActive = "";
-    private View refreshButton;
-    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
-    private final Runnable showRefreshRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (refreshButton != null) refreshButton.setVisibility(View.VISIBLE);
-        }
-    };
+    private View refreshBox;
+    private long loaderSince = 0;
     private final Runnable navPoll = new Runnable() {
         @Override
         public void run() {
             if (!navPolling || webView == null) return;
+            webView.evaluateJavascript(
+                    "(document.querySelector('.frame-loader')?1:0)",
+                    value -> {
+                        boolean loading = "1".equals(value);
+                        if (loading) {
+                            if (loaderSince == 0) loaderSince = System.currentTimeMillis();
+                            if (refreshBox != null && System.currentTimeMillis() - loaderSince >= 3000) {
+                                refreshBox.setVisibility(View.VISIBLE);
+                            }
+                        } else {
+                            loaderSince = 0;
+                                        }
+                    }
+            );
             webView.evaluateJavascript(
                     "(window.__tjActiveTab?window.__tjActiveTab():'')",
                     value -> {
@@ -250,10 +258,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         setupNavBar();
-        refreshButton = findViewById(R.id.refreshButton);
-        if (refreshButton != null) {
-            refreshButton.setOnClickListener(v -> {
-                refreshButton.setVisibility(View.GONE);
+        refreshBox = findViewById(R.id.refreshBox);
+        if (refreshBox != null) {
+            refreshBox.setOnClickListener(v -> {
+                refreshBox.setVisibility(View.GONE);
                 if (webView != null) webView.reload();
             });
         }
@@ -729,17 +737,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @Override
-        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-            super.onPageStarted(view, url, favicon);
-            errorView.setVisibility(View.GONE);
-        }
-
-        @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             progressBar.setVisibility(View.GONE);
-            refreshHandler.removeCallbacks(showRefreshRunnable);
-            if (refreshButton != null) refreshButton.setVisibility(View.GONE);
             scheduleNavRefresh();
 
             if (!injectedAtStart && !userscript.isEmpty()) {
@@ -887,7 +887,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        refreshHandler.removeCallbacks(showRefreshRunnable);
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
