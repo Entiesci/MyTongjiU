@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.1.3
+// @version      2.1.5
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -2942,6 +2942,12 @@
         line-height: 30px !important;
       }
 
+
+      /* ---------- 隐藏左上角菜单按钮（底部导航已有“功能”入口） ---------- */
+      .edu-header .show-menus-btn {
+        display: none !important;
+      }
+
     }
 `;
 
@@ -3189,6 +3195,41 @@
         span.textContent = icon;
         node.insertBefore(span, node.firstChild);
       });
+  }
+
+  function ensureMenuMineTile() {
+    const box = document.querySelector('.edu-menus-box');
+    if (!box) return;
+    const list = box.querySelector(
+      '.el-cascader-menu:first-child .el-cascader-menu__list'
+    );
+    if (!list) return;
+    if (list.querySelector(':scope > .tj-menu-mine-node')) return;
+
+    const li = document.createElement('li');
+    li.className = 'el-cascader-node tj-menu-mine-node';
+    li.setAttribute('role', 'menuitem');
+    li.innerHTML =
+      '<span class="tj-menu-icon">👤</span>' +
+      '<span class="el-cascader-node__label">我的</span>';
+    li.addEventListener(
+      'click',
+      function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        window.location.href =
+          'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+      },
+      true
+    );
+
+    const firstNode = list.querySelector(':scope > li.el-cascader-node');
+    if (firstNode) {
+      list.insertBefore(li, firstNode);
+    } else {
+      list.appendChild(li);
+    }
   }
 
   const OTHER_MENU_KEYS = [
@@ -4454,6 +4495,7 @@
     moveSelectionColumnsToEnd();
     autoOpenTopMenu();
     decorateTopMenu();
+    ensureMenuMineTile();
     arrangeTopMenu();
     ensureMenuPopup();
     moveDialogsToBody();
@@ -4490,6 +4532,7 @@
   moveSelectionColumnsToEnd();
   autoOpenTopMenu();
   decorateTopMenu();
+  ensureMenuMineTile();
   arrangeTopMenu();
   ensureMenuPopup();
   moveDialogsToBody();

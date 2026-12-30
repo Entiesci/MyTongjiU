@@ -8,11 +8,11 @@
 
 - 包名：`com.example.tongjimobile`
 - App 名称：我的同济大学
-- 版本：`1.5.2`
+- 版本：`2.0.0`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
-- 注入脚本：1 系统适配 `2.1.3`、1 系统底部导航 `1.3.0`（内置日程/校历）、移动门户（功能/日程）`2.2.1`
+- 注入脚本：1 系统适配 `2.1.5`、1 系统底部导航 `1.3.1`（内置日程/校历）、移动门户（功能/日程）`2.5.1`
 - 入口地址：`https://1.tongji.edu.cn/`（启动后自动打开“功能”菜单作为首页）
 
 已构建好的调试 APK：
@@ -48,6 +48,7 @@ app/build/outputs/apk/debug/app-debug.apk
 - 设置页支持外观切换：亮色 / 暗色 / 跟随系统
 - WebView 支持系统自动暗化（algorithmic darkening）
 - 设置页支持检查更新（GitHub Releases）
+- 每次启动 App 时自动检查更新，有新版本时弹窗提示（可直接前往下载）
 - App 通过 JS Bridge 在网页菜单左上角注入设置按钮
 
 ## 在 Android Studio 中打开

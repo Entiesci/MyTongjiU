@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.2.1
+// @version      2.5.1
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -88,31 +88,36 @@
 
   /* ================= 样式 ================= */
   var CSS = [
-    '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;flex-direction:column;background:rgba(246,247,251,.98);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#2b3b4e;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;box-sizing:border-box}',
-    '#tj-func-panel.tj-open{display:flex}',
-    '.tj-func-head{position:relative;flex:0 0 auto;display:flex;align-items:center;height:52px;padding:0 12px;box-sizing:border-box}',
-    '.tj-func-title{flex:1;min-width:0;padding:0 44px;font-size:17px;font-weight:600;text-align:center;color:#2b3b4e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.tj-func-close,.tj-func-back{position:absolute;top:9px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#fff;color:#606266;font-size:20px;line-height:34px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}',
-    '.tj-func-close{right:10px}',
-    '.tj-func-back{left:10px;font-size:24px;line-height:30px}',
-    '.tj-func-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 24px;box-sizing:border-box}',
-    '.tj-func-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}',
-    '.tj-func-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;height:92px;padding:8px 4px;border:1px solid #eef1f5;border-radius:14px;background:rgba(255,255,255,.92);box-sizing:border-box;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);color:#2b3b4e;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;box-sizing:border-box}',
+    '#tj-func-panel.tj-open{display:block}',
+    '.tj-func-close{position:absolute;top:8px;right:8px;z-index:30;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:20px;line-height:34px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-body{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:56px 12px 24px;box-sizing:border-box}',
+    '.tj-func-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-content:start}',
+    '.tj-func-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;height:92px;padding:8px 4px;border:1px solid #eef1f5;border-radius:14px;background:rgba(255,255,255,.78);box-sizing:border-box;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '.tj-func-tile:active{background:#dbeafe}',
-    '.tj-func-tile__icon{font-size:26px;line-height:1}',
-    '.tj-func-tile__label{margin-top:8px;font-size:12px;line-height:1.3;color:#2b3b4e;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}',
-    '.tj-func-other-title{margin:18px 2px 10px;font-size:12px;color:#8896a7}',
-    '.tj-func-list{display:flex;flex-direction:column;gap:8px}',
-    '.tj-func-item{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:10px 14px;border-radius:12px;background:#fff;font-size:14px;color:#2b3b4e;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-tile__icon{display:flex;align-items:center;justify-content:center;width:100%;height:34px;font-size:28px;line-height:1}',
+    '.tj-func-tile__label{width:100%;margin-top:6px;font-size:12px;line-height:1.3;color:#2b3b4e;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}',
+    '.tj-func-other-title{margin:8px 2px 0;padding:10px 2px 2px;border-top:1px solid #e9eef5;color:#8a94a3;font-size:13px;font-weight:600;line-height:1.4;text-align:left}',
+    '.tj-func-other-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}',
+    '.tj-func-row{display:flex;align-items:center;height:46px;padding:0 12px;border:1px solid #eef1f5;border-radius:10px;background:rgba(255,255,255,.78);box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-row:active{background:#dbeafe}',
+    '.tj-func-row__icon{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin-right:8px;font-size:20px;line-height:1}',
+    '.tj-func-row__label{flex:1;min-width:0;font-size:13px;line-height:1.3;color:#2b3b4e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-mask{position:absolute;inset:0;z-index:10;display:none;background:rgba(15,23,42,.32)}',
+    '.tj-func-card{position:absolute;top:50%;left:50%;z-index:20;display:none;flex-direction:column;width:min(320px,calc(100% - 32px));max-height:74%;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 16px 48px rgba(20,40,80,.24);transform:translate(-50%,-50%);box-sizing:border-box}',
+    '#tj-func-panel.tj-card-open .tj-func-mask{display:block}',
+    '#tj-func-panel.tj-card-open .tj-func-card{display:flex}',
+    '.tj-func-card-head{position:relative;flex:0 0 auto;padding:14px 46px 10px;border-bottom:1px solid #eef1f5;background:#fff;box-sizing:border-box}',
+    '.tj-func-card-title{overflow:hidden;color:#2b3b4e;font-size:15px;font-weight:600;line-height:1.4;text-align:center;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-back,.tj-func-card-close{position:absolute;top:8px;z-index:25;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-back{left:8px;font-size:20px}',
+    '.tj-func-card-close{right:8px}',
+    '.tj-func-card-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 12px;box-sizing:border-box}',
+    '.tj-func-item{display:flex;align-items:center;height:44px;padding:0 24px 0 12px;border-radius:8px;font-size:14px;color:#2b3b4e;box-sizing:border-box;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}',
     '.tj-func-item:active{background:#eef3ff}',
-    '.tj-func-item__text{flex:1;min-width:0;word-break:break-word}',
-    '.tj-func-item__arrow{flex:0 0 auto;margin-left:8px;color:#c0c4cc;font-size:16px}',
+    '.tj-func-item__text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-item__arrow{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#c0c4cc;font-size:16px}',
     '.tj-func-empty{padding:24px;text-align:center;color:#909399;font-size:13px}',
-    '.tj-func-quick{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:11px 14px;border-radius:12px;background:#fff;color:#2b3b4e;font-size:14px;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-    '.tj-func-quick:active{background:#eef3ff}',
-    '.tj-func-quick__icon{font-size:16px;line-height:1}',
-    '.tj-func-quick__text{flex:1;min-width:0}',
-    '.tj-func-quick__arrow{color:#c0c4cc;font-size:16px}',
     '.tj-func-tab .van-tabbar-item__icon{display:flex;align-items:center;justify-content:center}',
     '.tj-func-tab svg{display:block}',
     '.tj-func-tab{-webkit-tap-highlight-color:transparent}',
@@ -204,6 +209,10 @@
     '.tj-sc-sheet-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0;font-size:11px;color:#606266}',
     '.tj-sc-sheet-body{font-size:13px;line-height:1.7;color:#4a5568;word-break:break-word}',
     '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
+    /* ===== 加载超过 3s 时的刷新按钮 ===== */
+    '#tj-a4-refresh{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1500;display:none;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:#405CAD;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px rgba(64,92,173,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+    '#tj-a4-refresh.tj-show{display:inline-flex}',
+    '#tj-a4-refresh svg{display:block;flex:0 0 auto}',
     /* ===== 子页面自注入底部导航 ===== */
     'html.tj-all4u-ttb-on body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px)) !important}',
     '#tj-all4u-ttb{position:fixed;left:0;right:0;bottom:0;z-index:1300;display:flex;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border-top:1px solid #eceff4;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
@@ -253,70 +262,91 @@
     panel = document.createElement('div');
     panel.id = 'tj-func-panel';
     panel.innerHTML =
-      '<div class="tj-func-head">' +
-      '<button type="button" class="tj-func-back" aria-label="返回" style="display:none">‹</button>' +
-      '<div class="tj-func-title">功能</div>' +
       '<button type="button" class="tj-func-close" aria-label="关闭">×</button>' +
+      '<div class="tj-func-body"></div>' +
+      '<div class="tj-func-mask"></div>' +
+      '<div class="tj-func-card">' +
+      '<div class="tj-func-card-head">' +
+      '<button type="button" class="tj-func-back" aria-label="返回">‹</button>' +
+      '<div class="tj-func-card-title"></div>' +
+      '<button type="button" class="tj-func-card-close" aria-label="关闭">×</button>' +
       '</div>' +
-      '<div class="tj-func-body"></div>';
+      '<div class="tj-func-card-list"></div>' +
+      '</div>';
 
     panel.querySelector('.tj-func-close').addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
       closePanel();
     });
-
     panel.querySelector('.tj-func-back').addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
       goBack();
+    });
+    panel.querySelector('.tj-func-card-close').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCard();
+    });
+    panel.querySelector('.tj-func-mask').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCard();
     });
 
     document.body.appendChild(panel);
     return panel;
   }
 
-  function buildGrid(items) {
-    var grid = document.createElement('div');
-    grid.className = 'tj-func-grid';
+  function buildTile(item, onClick) {
+    var tile = document.createElement('div');
+    tile.className = 'tj-func-tile';
 
-    items.forEach(function (item) {
-      var tile = document.createElement('div');
-      tile.className = 'tj-func-tile';
+    var icon = document.createElement('div');
+    icon.className = 'tj-func-tile__icon';
+    icon.textContent = item.icon || '📌';
 
-      var icon = document.createElement('div');
-      icon.className = 'tj-func-tile__icon';
-      icon.textContent = item.icon || '📌';
+    var label = document.createElement('div');
+    label.className = 'tj-func-tile__label';
+    label.textContent = item.label;
 
-      var label = document.createElement('div');
-      label.className = 'tj-func-tile__label';
-      label.textContent = item.label;
+    tile.appendChild(icon);
+    tile.appendChild(label);
+    tile.addEventListener('click', onClick);
+    return tile;
+  }
 
-      tile.appendChild(icon);
-      tile.appendChild(label);
+  function buildRow(item, onClick) {
+    var row = document.createElement('div');
+    row.className = 'tj-func-row';
 
-      tile.addEventListener('click', function () {
-        if (item.children && item.children.length) {
-          openList(item);
-        } else if (item.value) {
-          navigate(item.value);
-        }
-      });
+    var icon = document.createElement('div');
+    icon.className = 'tj-func-row__icon';
+    icon.textContent = item.icon || '📌';
 
-      grid.appendChild(tile);
-    });
+    var label = document.createElement('div');
+    label.className = 'tj-func-row__label';
+    label.textContent = item.label;
 
-    return grid;
+    row.appendChild(icon);
+    row.appendChild(label);
+    row.addEventListener('click', onClick);
+    return row;
+  }
+
+  function openItem(item) {
+    if (item.children && item.children.length) {
+      openList(item);
+    } else if (item.value) {
+      navigate(item.value);
+    }
   }
 
   function renderGrid() {
     if (!panel) return;
+    closeCard();
     var body = panel.querySelector('.tj-func-body');
-    var title = panel.querySelector('.tj-func-title');
-    var back = panel.querySelector('.tj-func-back');
-
-    title.textContent = '功能';
-    back.style.display = 'none';
     body.innerHTML = '';
     body.scrollTop = 0;
 
@@ -327,43 +357,50 @@
       return OTHER_KEYS.indexOf(item.label) !== -1;
     });
 
-    var quick = document.createElement('div');
-    quick.className = 'tj-func-quick';
-    quick.innerHTML =
-      '<span class="tj-func-quick__icon">🏠</span>' +
-      '<span class="tj-func-quick__text">1 系统首页</span>' +
-      '<span class="tj-func-quick__arrow">›</span>';
-    quick.addEventListener('click', function () {
-      window.location.href = 'https://1.tongji.edu.cn/workbench';
+    var grid = document.createElement('div');
+    grid.className = 'tj-func-grid';
+    grid.appendChild(
+      buildTile({ icon: '👤', label: '我的' }, function () {
+        window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+      })
+    );
+    main.forEach(function (item) {
+      grid.appendChild(
+        buildTile(item, function () {
+          openItem(item);
+        })
+      );
     });
-    body.appendChild(quick);
-
-    body.appendChild(buildGrid(main));
+    body.appendChild(grid);
 
     if (other.length) {
       var otherTitle = document.createElement('div');
       otherTitle.className = 'tj-func-other-title';
       otherTitle.textContent = '其它';
       body.appendChild(otherTitle);
-      body.appendChild(buildGrid(other));
+
+      var list = document.createElement('div');
+      list.className = 'tj-func-other-list';
+      other.forEach(function (item) {
+        list.appendChild(
+          buildRow(item, function () {
+            openItem(item);
+          })
+        );
+      });
+      body.appendChild(list);
     }
   }
 
   function renderList(item) {
     if (!panel) return;
-    var body = panel.querySelector('.tj-func-body');
-    var title = panel.querySelector('.tj-func-title');
-    var back = panel.querySelector('.tj-func-back');
-
+    var title = panel.querySelector('.tj-func-card-title');
+    var list = panel.querySelector('.tj-func-card-list');
     title.textContent = item.label;
-    back.style.display = '';
-    body.innerHTML = '';
-    body.scrollTop = 0;
+    list.innerHTML = '';
+    list.scrollTop = 0;
 
     var children = item.children || [];
-    var list = document.createElement('div');
-    list.className = 'tj-func-list';
-
     children.forEach(function (child) {
       var row = document.createElement('div');
       row.className = 'tj-func-item';
@@ -371,14 +408,15 @@
       var text = document.createElement('span');
       text.className = 'tj-func-item__text';
       text.textContent = child.label;
-
-      var arrow = document.createElement('span');
-      arrow.className = 'tj-func-item__arrow';
-      var hasChildren = child.children && child.children.length;
-      arrow.textContent = hasChildren || !child.value ? '›' : '';
-
       row.appendChild(text);
-      row.appendChild(arrow);
+
+      var hasChildren = child.children && child.children.length;
+      if (hasChildren || !child.value) {
+        var arrow = document.createElement('span');
+        arrow.className = 'tj-func-item__arrow';
+        arrow.textContent = '›';
+        row.appendChild(arrow);
+      }
 
       row.addEventListener('click', function () {
         if (hasChildren) {
@@ -399,7 +437,7 @@
       list.appendChild(empty);
     }
 
-    body.appendChild(list);
+    panel.classList.add('tj-card-open');
   }
 
   function openList(item) {
@@ -407,12 +445,17 @@
     renderList(item);
   }
 
+  function closeCard() {
+    if (panel) panel.classList.remove('tj-card-open');
+    listStack = [];
+  }
+
   function goBack() {
     listStack.pop();
     if (listStack.length) {
       renderList(listStack[listStack.length - 1]);
     } else {
-      renderGrid();
+      closeCard();
     }
   }
 
@@ -474,12 +517,61 @@
   }
 
   function closePanel() {
+    closeCard();
     if (panel) panel.classList.remove('tj-open');
     panelOpen = false;
     setTabActive(false);
     updateSubTabActive();
   }
 
+
+  /* ================= 加载超过 3s 时显示刷新按钮 ================= */
+  var refreshBtn = null;
+  var stuckSince = 0;
+
+  function ensureRefreshButton() {
+    if (refreshBtn && refreshBtn.isConnected) return refreshBtn;
+    refreshBtn = document.createElement('button');
+    refreshBtn.id = 'tj-a4-refresh';
+    refreshBtn.type = 'button';
+    refreshBtn.setAttribute('aria-label', '刷新页面');
+    refreshBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M20 11a8 8 0 1 0-2.3 6.3"/>' +
+      '<path d="M20 4v7h-7"/>' +
+      '</svg>' +
+      '<span>刷新</span>';
+    refreshBtn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      window.location.reload();
+    });
+    document.body.appendChild(refreshBtn);
+    return refreshBtn;
+  }
+
+  function checkLoadingState() {
+    if (!isMobile()) {
+      if (refreshBtn) refreshBtn.classList.remove('tj-show');
+      stuckSince = 0;
+      return;
+    }
+    var loader = document.querySelector('.frame-loader');
+    var appRoot =
+      document.querySelector('.mobile_layout') ||
+      document.querySelector('.van-tabbar') ||
+      document.getElementById('app');
+    var loaded = !loader && appRoot && appRoot.children.length > 0;
+    if (loaded) {
+      stuckSince = 0;
+      if (refreshBtn) refreshBtn.classList.remove('tj-show');
+      return;
+    }
+    if (!stuckSince) stuckSince = Date.now();
+    if (Date.now() - stuckSince >= 3000) {
+      ensureRefreshButton().classList.add('tj-show');
+    }
+  }
 
   /* ================= 首页“通知公告”标题改为“新闻” ================= */
   function renameHomeNoticeTitle() {
@@ -1371,10 +1463,10 @@
       '<rect x="3" y="5" width="18" height="16" rx="3"/>' +
       '<path d="M3 10h18M8 3v4M16 3v4"/>' +
       '</svg>',
-    mine:
+    one:
       '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
-      '<circle cx="12" cy="8" r="4"/>' +
-      '<path d="M4 20.5c0-4.1 3.6-7 8-7s8 2.9 8 7z"/>' +
+      '<path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3z"/>' +
+      '<path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8z"/>' +
       '</svg>'
   };
 
@@ -1383,7 +1475,7 @@
     { key: 'hall', label: '大厅' },
     { key: 'func', label: '功能' },
     { key: 'sched', label: '日程' },
-    { key: 'mine', label: '我的' }
+    { key: 'one', label: '1 系统' }
   ];
 
   function ensureSubpageTabbar() {
@@ -1432,6 +1524,12 @@
       else openSched();
       return;
     }
+    if (key === 'one') {
+      if (panelOpen) closePanel();
+      if (sched.open) closeSched();
+      window.location.href = 'https://1.tongji.edu.cn/workbench';
+      return;
+    }
     var path = ALL4U_ROUTES[key];
     if (!path) return;
     if (panelOpen) closePanel();
@@ -1457,6 +1555,35 @@
       var svg = item.querySelector('svg');
       if (svg) svg.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
     });
+  }
+
+  /* ================= 站点自带 tabbar：把“我的”换成“1 系统” ================= */
+  var ONESYS_ICON =
+    '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+    '<path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3z"/>' +
+    '<path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8z"/>' +
+    '</svg>';
+
+  function applyOneSysTab() {
+    var bar = document.querySelector('.van-tabbar');
+    if (!bar) return;
+    var mineTab = null;
+    Array.prototype.forEach.call(bar.querySelectorAll('.van-tabbar-item'), function (el) {
+      if (el.classList.contains('tj-func-tab') || el.classList.contains('tj-sched-tab')) return;
+      var textEl = el.querySelector('.van-tabbar-item__text');
+      var label = (textEl || el).textContent.trim();
+      if (label === '我的' || el.classList.contains('tj-onesys-tab')) mineTab = el;
+    });
+    if (!mineTab) return;
+    mineTab.classList.add('tj-onesys-tab');
+    var textEl = mineTab.querySelector('.van-tabbar-item__text');
+    if (textEl && textEl.textContent.trim() !== '1 系统') {
+      textEl.innerHTML = '<span>1 系统</span>';
+    }
+    var iconWrap = mineTab.querySelector('.van-tabbar-item__icon');
+    if (iconWrap && !iconWrap.querySelector('svg')) {
+      iconWrap.innerHTML = '<div class="tj-sched-icon">' + ONESYS_ICON + '</div>';
+    }
   }
 
   /* ================= 底部导航插入“功能” ================= */
@@ -1511,10 +1638,26 @@
     }
 
     applySchedTab();
+    applyOneSysTab();
 
     if (panelOpen) setTabActive(true);
     if (sched.open) setSchedTabActive(true);
   }
+
+  /* ================= “1 系统” tab 点击：跳转 1 系统主页 ================= */
+  document.addEventListener(
+    'click',
+    function (event) {
+      var target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest('.tj-onesys-tab')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      window.location.href = 'https://1.tongji.edu.cn/workbench';
+    },
+    true
+  );
 
   /* ================= 日程 tab 点击：打开/关闭校历面板 ================= */
   document.addEventListener(
@@ -1573,6 +1716,10 @@
     } catch (e) {}
 
     if (!name) return;
+    if (key === 'mine') {
+      window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+      return;
+    }
 
     var tries = 0;
     var timer = setInterval(function () {
@@ -1647,6 +1794,7 @@
       ensureTab();
       ensureSubpageTabbar();
       updateSubTabActive();
+      checkLoadingState();
     }, 1000);
 
     window.addEventListener('resize', function () {

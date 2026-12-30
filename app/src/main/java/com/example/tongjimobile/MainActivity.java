@@ -35,6 +35,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -64,6 +65,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String HOME_URL = "https://1.tongji.edu.cn/";
     private static final String SCRIPT_URL = "https://1.tongji.edu.cn";
     private static final String ALL4U_URL = "https://all4u.tongji.edu.cn";
+    private static final String LATEST_RELEASE_API =
+            "https://api.github.com/repos/Entiesci/MyTongjiU/releases/latest";
 
     private static final String MENU_SETTINGS_SCRIPT =
             "(function () {\n" +
@@ -107,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
     private String tabbarScript = "";
     private String all4uScript = "";
     private static boolean launchFuncConsumed = false;
+    private boolean updateDialogShown = false;
     private int appliedNightMode;
 
     private ValueCallback<Uri[]> filePathCallback;
@@ -205,6 +209,7 @@ public class MainActivity extends AppCompatActivity {
         injectAll4uScript();
         injectMenuSettingsButton();
         webView.loadUrl(HOME_URL);
+        checkForUpdatesOnLaunch();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -405,6 +410,104 @@ public class MainActivity extends AppCompatActivity {
                 });
             }).start();
         }
+    }
+
+    private void checkForUpdatesOnLaunch() {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(LATEST_RELEASE_API);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("User-Agent", "MyTongjiU-Android");
+                if (connection.getResponseCode() != 200) return;
+
+                String body = readStream(connection.getInputStream());
+                JSONObject release = new JSONObject(body);
+                String tag = release.optString("tag_name", "").trim();
+                String htmlUrl = release.optString("html_url", "").trim();
+                String releaseBody = release.optString("body", "").trim();
+                String latestVersion = tag.replaceFirst("^[vV]", "");
+                String currentVersion = getAppVersion();
+                if (compareVersions(latestVersion, currentVersion) <= 0) return;
+
+                runOnUiThread(() -> {
+                    if (updateDialogShown || isFinishing()) return;
+                    updateDialogShown = true;
+                    String message = releaseBody.isEmpty()
+                            ? getString(R.string.update_found_message)
+                            : releaseBody + "\n\n" + getString(R.string.update_found_message);
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(getString(R.string.update_found_title, latestVersion))
+                            .setMessage(message)
+                            .setPositiveButton(R.string.go_download, (dialog, which) -> {
+                                if (!htmlUrl.isEmpty()) {
+                                    try {
+                                        startActivity(new Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse(htmlUrl)
+                                        ));
+                                    } catch (Exception ignored) {
+                                    }
+                                }
+                            })
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                });
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private String readStream(InputStream input) throws Exception {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(input, StandardCharsets.UTF_8))) {
+            StringBuilder builder = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                builder.append(line).append('\n');
+            }
+            return builder.toString();
+        }
+    }
+
+    private String getAppVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    private int compareVersions(String left, String right) {
+        int[] a = parseVersion(left);
+        int[] b = parseVersion(right);
+        int length = Math.max(a.length, b.length);
+        for (int i = 0; i < length; i++) {
+            int va = i < a.length ? a[i] : 0;
+            int vb = i < b.length ? b[i] : 0;
+            if (va != vb) return Integer.compare(va, vb);
+        }
+        return 0;
+    }
+
+    private int[] parseVersion(String value) {
+        String cleaned = value == null ? "" : value.replaceAll("[^0-9.]", "");
+        if (cleaned.isEmpty()) return new int[]{0};
+        String[] parts = cleaned.split("\\.");
+        int[] result = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            try {
+                result[i] = Integer.parseInt(parts[i]);
+            } catch (NumberFormatException e) {
+                result[i] = 0;
+            }
+        }
+        return result;
     }
 
     private String loadAsset(String name) {

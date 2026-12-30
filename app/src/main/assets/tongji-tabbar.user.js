@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.3.0
+// @version      1.3.1
 // @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 我的 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -955,8 +955,12 @@
       return;
     }
 
-    if (key === 'hall' || key === 'mine') {
-      window.location.href = ALL4U_BASE + '#tj-tab=' + key;
+    if (key === 'mine') {
+      window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+      return;
+    }
+    if (key === 'hall') {
+      window.location.href = ALL4U_BASE + '#tj-tab=hall';
     }
   }
 
