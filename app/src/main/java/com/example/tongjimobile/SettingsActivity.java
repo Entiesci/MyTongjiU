@@ -69,7 +69,12 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
         ((TextView) findViewById(R.id.appVersionValue)).setText(getAppVersion());
-        ((TextView) findViewById(R.id.scriptVersionValue)).setText(readScriptVersion());
+        ((TextView) findViewById(R.id.mobileScriptVersionValue))
+                .setText(readScriptVersion("tongji-mobile.user.js"));
+        ((TextView) findViewById(R.id.tabbarScriptVersionValue))
+                .setText(readScriptVersion("tongji-tabbar.user.js"));
+        ((TextView) findViewById(R.id.portalScriptVersionValue))
+                .setText(readScriptVersion("all4u-func-menu.user.js"));
 
         setupThemeSelector();
         loadProfile();
@@ -186,9 +191,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private String readScriptVersion() {
+    private String readScriptVersion(String assetName) {
         Pattern pattern = Pattern.compile("@version\\s+([0-9.]+)");
-        try (InputStream input = getAssets().open("tongji-mobile.user.js");
+        try (InputStream input = getAssets().open(assetName);
              BufferedReader reader = new BufferedReader(
                      new InputStreamReader(input, StandardCharsets.UTF_8))) {
             String line;

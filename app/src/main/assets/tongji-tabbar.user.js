@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.4.2
+// @version      1.4.3
 // @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 1 系统 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -14,6 +14,17 @@
   'use strict';
 
   if (window.top !== window.self) return;
+
+  // 进入 1 系统主页时，清除上次停留的页面记录，避免被重定向回旧页面
+  try {
+    if (
+      location.hash.indexOf('tj_home=1') !== -1 ||
+      location.pathname === '/' ||
+      location.pathname === '/workbench'
+    ) {
+      localStorage.setItem('setActiveIndex', '/workbench');
+    }
+  } catch (e) {}
 
   var MOBILE_MAX = 768;
   var ACTIVE_TEXT = 'rgb(64, 92, 173)';
@@ -959,7 +970,7 @@
       }
       var path = window.location.pathname;
       if (path !== '/workbench') {
-        window.location.href = WORKBENCH_URL;
+        window.location.href = WORKBENCH_URL + '#tj_home=1';
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         updateActive();
@@ -1069,6 +1080,11 @@
   function init() {
     ensureBar();
     maybeOpenLaunchMenu();
+    try {
+      if (location.hash.indexOf('tj_home=1') !== -1) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } catch (e) {}
     new MutationObserver(schedule).observe(document.documentElement, {
       childList: true,
       subtree: true
