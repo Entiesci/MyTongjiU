@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.1.5
+// @version      2.1.7
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -229,9 +229,9 @@
         width: 100% !important;
         height: auto !important;
         overflow: hidden !important;
-        background: rgba(255, 255, 255, 0.72) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(1.4);
-        backdrop-filter: blur(16px) saturate(1.4);
+        background: #f6f7fb !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
         box-shadow: none !important;
         z-index: 2500 !important;
       }
@@ -3218,6 +3218,13 @@
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
+        if (
+          window.TongjiApp &&
+          typeof window.TongjiApp.openSettings === 'function'
+        ) {
+          window.TongjiApp.openSettings();
+          return;
+        }
         window.location.href =
           'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
       },

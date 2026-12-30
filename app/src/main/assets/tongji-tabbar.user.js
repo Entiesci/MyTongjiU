@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.4.0
+// @version      1.4.2
 // @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 1 系统 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -69,7 +69,7 @@
   var CSS = [
     'html.tj-ttb-on body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px)) !important}',
     'html.tj-ttb-on .edu-header .edu-menus-box{bottom:calc(56px + env(safe-area-inset-bottom,0px)) !important}',
-    '#tj-ttb{position:fixed;left:0;right:0;bottom:0;z-index:2600;display:none;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border-top:1px solid #eceff4;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+    '#tj-ttb{position:fixed;left:0;right:0;bottom:0;z-index:2600;display:none;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid rgba(236,239,244,.8);box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
     '#tj-ttb.tj-show{display:flex}',
     '#tj-ttb .tj-ttb-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;margin:0;padding:0;border:0;background:transparent;color:rgb(152,152,152);font-size:12px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}',
     '#tj-ttb .tj-ttb-item:active{opacity:.75}',
@@ -951,11 +951,18 @@
     }
 
     if (key === 'onesys') {
+      if (sched.open) closeSched();
+      var menu = document.querySelector('.edu-menus-box');
+      if (menu) {
+        var closeBtn = menu.querySelector('.menus-box .el-dialog__headerbtn');
+        if (closeBtn) closeBtn.click();
+      }
       var path = window.location.pathname;
       if (path !== '/workbench') {
         window.location.href = WORKBENCH_URL;
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        updateActive();
       }
       return;
     }

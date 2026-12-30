@@ -208,7 +208,8 @@ public class MainActivity extends AppCompatActivity {
         injectTabbar();
         injectAll4uScript();
         injectMenuSettingsButton();
-        webView.loadUrl(HOME_URL);
+        String openUrl = getIntent().getStringExtra("open_url");
+        webView.loadUrl(TextUtils.isEmpty(openUrl) ? HOME_URL : openUrl);
         checkForUpdatesOnLaunch();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -713,6 +714,16 @@ public class MainActivity extends AppCompatActivity {
             transport.setWebView(popup);
             resultMsg.sendToTarget();
             return true;
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String openUrl = intent.getStringExtra("open_url");
+        if (!TextUtils.isEmpty(openUrl) && webView != null) {
+            webView.loadUrl(openUrl);
         }
     }
 

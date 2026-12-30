@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.webkit.CookieManager;
 import android.widget.Button;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -34,6 +36,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/Entiesci/MyTongjiU/releases/latest";
+    private static final String USER_INFO_URL =
+            "https://all4u.tongji.edu.cn/tj-portal/site/user_info";
+    private static final String PORTAL_MY_URL =
+            "https://all4u.tongji.edu.cn/tj-portal/page/mobile/my";
 
     private Button checkUpdateButton;
     private TextView updateStatus;
@@ -66,10 +72,76 @@ public class SettingsActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.scriptVersionValue)).setText(readScriptVersion());
 
         setupThemeSelector();
+        loadProfile();
+
+        findViewById(R.id.openCenter).setOnClickListener(v -> {
+            Intent intent = new Intent(SettingsActivity.this, MainActivity.class);
+            intent.putExtra("open_url", PORTAL_MY_URL);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
 
         checkUpdateButton = findViewById(R.id.checkUpdateButton);
         updateStatus = findViewById(R.id.updateStatus);
         checkUpdateButton.setOnClickListener(v -> checkForUpdates());
+    }
+
+    private void loadProfile() {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL(USER_INFO_URL);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("User-Agent", "MyTongjiU-Android");
+                String cookie = CookieManager.getInstance()
+                        .getCookie("https://all4u.tongji.edu.cn");
+                if (!TextUtils.isEmpty(cookie)) {
+                    connection.setRequestProperty("Cookie", cookie);
+                }
+                if (connection.getResponseCode() != 200) return;
+
+                String body = readStream(connection.getInputStream());
+                JSONObject root = new JSONObject(body);
+                JSONObject d = root.optJSONObject("d");
+                if (d == null) return;
+
+                String name = d.optString("user_name", "").trim();
+                String number = d.optString("user_number", "").trim();
+                String dept = d.optString("dept_name", "").trim();
+                String identity = d.optString("identity_name", "").trim();
+                if (name.isEmpty() && number.isEmpty()) return;
+
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    ((TextView) findViewById(R.id.profileAvatar))
+                            .setText(name.isEmpty() ? "我" : name.substring(0, 1));
+                    ((TextView) findViewById(R.id.profileName))
+                            .setText(name.isEmpty() ? getString(R.string.profile_not_logged_in) : name);
+
+                    StringBuilder meta = new StringBuilder();
+                    if (!number.isEmpty()) meta.append("学号 ").append(number);
+                    if (!identity.isEmpty()) {
+                        if (meta.length() > 0) meta.append(" · ");
+                        meta.append(identity);
+                    }
+                    if (meta.length() > 0) {
+                        ((TextView) findViewById(R.id.profileMeta)).setText(meta.toString());
+                    }
+                    if (!dept.isEmpty()) {
+                        TextView deptView = findViewById(R.id.profileDept);
+                        deptView.setText(dept);
+                        deptView.setVisibility(android.view.View.VISIBLE);
+                    }
+                });
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private void setupThemeSelector() {

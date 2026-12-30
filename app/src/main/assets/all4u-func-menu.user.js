@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.5.3
+// @version      2.5.10
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -34,6 +34,16 @@
     return String(value).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
+  }
+
+  function getAppBridge() {
+    try {
+      if (window.TongjiApp) return window.TongjiApp;
+      if (typeof unsafeWindow !== 'undefined' && unsafeWindow.TongjiApp) {
+        return unsafeWindow.TongjiApp;
+      }
+    } catch (e) {}
+    return null;
   }
 
   /* ================= 避免站点更新后旧缓存导致无限加载 ================= */
@@ -89,8 +99,11 @@
 
   /* ================= 样式 ================= */
   var CSS = [
-    '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);color:#2b3b4e;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;box-sizing:border-box}',
+    '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:#f6f7fb;color:#2b3b4e;overflow:hidden;box-sizing:border-box}',
     '#tj-func-panel.tj-open{display:block}',
+    '.tj-func-settings{position:absolute;top:8px;left:8px;z-index:30;display:none;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-settings.tj-show{display:flex}',
+    '.tj-func-settings svg{display:block}',
     '.tj-func-close{position:absolute;top:8px;right:8px;z-index:30;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:20px;line-height:34px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '.tj-func-body{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:56px 12px 24px;box-sizing:border-box}',
     '.tj-func-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-content:start}',
@@ -124,7 +137,7 @@
     '.tj-func-tab{-webkit-tap-highlight-color:transparent}',
     '.tj-sc-sheet-actions{display:flex;justify-content:flex-end;margin-top:14px}',
     /* ===== 日程（校历） ===== */
-    '#tj-sched-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;flex-direction:column;background:#f5f6fa;color:#2b3b4e;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;box-sizing:border-box}',
+    '#tj-sched-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;flex-direction:column;background:#f5f6fa;color:#2b3b4e;overflow:hidden;box-sizing:border-box}',
     '#tj-sched-panel.tj-open{display:flex}',
     '.tj-sc-head{position:relative;flex:0 0 auto;display:flex;align-items:center;height:48px;padding:0 12px;background:#fff;border-bottom:1px solid #eef1f5;box-sizing:border-box}',
     '.tj-sc-title{flex:1;text-align:center;font-size:16px;font-weight:600;color:#2b3b4e}',
@@ -210,13 +223,15 @@
     '.tj-sc-sheet-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0;font-size:11px;color:#606266}',
     '.tj-sc-sheet-body{font-size:13px;line-height:1.7;color:#4a5568;word-break:break-word}',
     '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
+    /* ===== 站点自带 tabbar：背景模糊 ===== */
+    '.van-tabbar{background:rgba(255,255,255,.72) !important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}',
     /* ===== 加载超过 3s 时的刷新按钮 ===== */
-    '#tj-a4-refresh{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1500;display:none;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:#405CAD;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px rgba(64,92,173,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+    '#tj-a4-refresh{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1500;display:none;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:#405CAD;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px rgba(64,92,173,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '#tj-a4-refresh.tj-show{display:inline-flex}',
     '#tj-a4-refresh svg{display:block;flex:0 0 auto}',
     /* ===== 子页面自注入底部导航 ===== */
     'html.tj-all4u-ttb-on body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px)) !important}',
-    '#tj-all4u-ttb{position:fixed;left:0;right:0;bottom:0;z-index:1300;display:flex;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border-top:1px solid #eceff4;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+    '#tj-all4u-ttb{position:fixed;left:0;right:0;bottom:0;z-index:1300;display:flex;align-items:stretch;height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid rgba(236,239,244,.8);box-sizing:border-box}',
     '#tj-all4u-ttb .tj-ttb-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;margin:0;padding:0;border:0;background:transparent;color:rgb(152,152,152);font-size:12px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}',
     '#tj-all4u-ttb .tj-ttb-item:active{opacity:.75}',
     '#tj-all4u-ttb .tj-ttb-item svg{display:block;flex:0 0 auto}',
@@ -263,6 +278,9 @@
     panel = document.createElement('div');
     panel.id = 'tj-func-panel';
     panel.innerHTML =
+      '<button type="button" class="tj-func-settings" aria-label="设置">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>' +
+      '</button>' +
       '<button type="button" class="tj-func-close" aria-label="关闭">×</button>' +
       '<div class="tj-func-body"></div>' +
       '<div class="tj-func-mask"></div>' +
@@ -279,6 +297,14 @@
       event.preventDefault();
       event.stopPropagation();
       closePanel();
+    });
+    panel.querySelector('.tj-func-settings').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      var appBridge = getAppBridge();
+      if (appBridge && typeof appBridge.openSettings === 'function') {
+        appBridge.openSettings();
+      }
     });
     panel.querySelector('.tj-func-back').addEventListener('click', function (event) {
       event.preventDefault();
@@ -347,6 +373,14 @@
   function renderGrid() {
     if (!panel) return;
     closeCard();
+    var settingsBtn = panel.querySelector('.tj-func-settings');
+    if (settingsBtn) {
+      var appBridge = getAppBridge();
+      settingsBtn.classList.toggle(
+        'tj-show',
+        !!(appBridge && typeof appBridge.openSettings === 'function')
+      );
+    }
     var body = panel.querySelector('.tj-func-body');
     body.innerHTML = '';
     body.scrollTop = 0;
@@ -362,6 +396,11 @@
     grid.className = 'tj-func-grid';
     grid.appendChild(
       buildTile({ icon: '👤', label: '我的' }, function () {
+        var appBridge = getAppBridge();
+        if (appBridge && typeof appBridge.openSettings === 'function') {
+          appBridge.openSettings();
+          return;
+        }
         window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
       })
     );
@@ -630,7 +669,8 @@
   function gmRequest(method, url, body) {
     return new Promise(function (resolve, reject) {
       // App 内置 JS 桥：WebView 没有 GM_xmlhttpRequest，由 App 用 1 系统 Cookie 代发请求
-      if (window.TongjiApp && typeof window.TongjiApp.httpRequest === 'function') {
+      var appBridge = getAppBridge();
+      if (appBridge && typeof appBridge.httpRequest === 'function') {
         var id = 'r' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
         var pending = (window.__tjAppHttpPending = window.__tjAppHttpPending || {});
         window.__tjAppHttp = function (rid, status, text) {
@@ -655,7 +695,7 @@
           }
         }, 20000);
         try {
-          window.TongjiApp.httpRequest(method, url, body ? JSON.stringify(body) : '', id);
+          appBridge.httpRequest(method, url, body ? JSON.stringify(body) : '', id);
         } catch (e) {
           delete pending[id];
           reject(e);
@@ -1573,7 +1613,7 @@
       if (el.classList.contains('tj-func-tab') || el.classList.contains('tj-sched-tab')) return;
       var textEl = el.querySelector('.van-tabbar-item__text');
       var label = (textEl || el).textContent.trim();
-      if (label === '我的' || el.classList.contains('tj-onesys-tab')) mineTab = el;
+      if (label === '我的' || label === '1 系统' || el.classList.contains('tj-onesys-tab')) mineTab = el;
     });
     if (!mineTab) return;
     mineTab.classList.add('tj-onesys-tab');
