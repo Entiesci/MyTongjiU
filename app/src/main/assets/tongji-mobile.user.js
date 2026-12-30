@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.1.7
+// @version      2.1.8
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -222,7 +222,7 @@
       /* ---------- 顶部菜单：一级图标矩阵 + 点击后弹窗显示二级菜单 ---------- */
       .edu-header .edu-menus-box {
         position: fixed !important;
-        top: 52px !important;
+        top: 0 !important;
         right: 0 !important;
         bottom: 0 !important;
         left: 0 !important;

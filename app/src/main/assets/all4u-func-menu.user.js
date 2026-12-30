@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.5.10
+// @version      2.5.13
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -18,7 +18,6 @@
   if (window.top !== window.self) return;
 
   var MOBILE_MAX = 768;
-  window.__tjA4Version = '2.5.3';
   var ACTIVE_COLOR = 'rgb(64, 92, 173)';
   var ICON_ACTIVE_COLOR = 'rgb(46, 92, 173)';
   var INACTIVE_COLOR = 'rgb(152, 152, 152)';
@@ -225,6 +224,7 @@
     '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
     /* ===== 站点自带 tabbar：背景模糊 ===== */
     '.van-tabbar{background:rgba(255,255,255,.72) !important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}',
+    '.van-tabbar-item.tj-onesys-hidden{display:none !important}',
     /* ===== 加载超过 3s 时的刷新按钮 ===== */
     '#tj-a4-refresh{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1500;display:none;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:#405CAD;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px rgba(64,92,173,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '#tj-a4-refresh.tj-show{display:inline-flex}',
@@ -1608,22 +1608,36 @@
   function applyOneSysTab() {
     var bar = document.querySelector('.van-tabbar');
     if (!bar) return;
-    var mineTab = null;
+
+    // 隐藏站点自带的“我的”tab，改为自建“1 系统”tab（自建 tab 点击最可靠）
     Array.prototype.forEach.call(bar.querySelectorAll('.van-tabbar-item'), function (el) {
-      if (el.classList.contains('tj-func-tab') || el.classList.contains('tj-sched-tab')) return;
+      if (
+        el.classList.contains('tj-func-tab') ||
+        el.classList.contains('tj-sched-tab') ||
+        el.classList.contains('tj-onesys-tab')
+      ) {
+        return;
+      }
       var textEl = el.querySelector('.van-tabbar-item__text');
       var label = (textEl || el).textContent.trim();
-      if (label === '我的' || label === '1 系统' || el.classList.contains('tj-onesys-tab')) mineTab = el;
+      if (label === '我的') el.classList.add('tj-onesys-hidden');
     });
-    if (!mineTab) return;
-    mineTab.classList.add('tj-onesys-tab');
-    var textEl = mineTab.querySelector('.van-tabbar-item__text');
-    if (textEl && textEl.textContent.trim() !== '1 系统') {
-      textEl.innerHTML = '<span>1 系统</span>';
-    }
-    var iconWrap = mineTab.querySelector('.van-tabbar-item__icon');
-    if (iconWrap && !iconWrap.querySelector('svg')) {
-      iconWrap.innerHTML = '<div class="tj-sched-icon">' + ONESYS_ICON + '</div>';
+
+    if (!bar.querySelector('.tj-onesys-tab')) {
+      var tab = document.createElement('div');
+      tab.className = 'van-tabbar-item tj-onesys-tab';
+      tab.style.color = INACTIVE_COLOR;
+      tab.innerHTML =
+        '<div class="van-tabbar-item__icon">' +
+        '<div class="tj-sched-icon">' + ONESYS_ICON + '</div>' +
+        '</div>' +
+        '<div class="van-tabbar-item__text"><span>1 系统</span></div>';
+      tab.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.href = 'https://1.tongji.edu.cn/workbench';
+      });
+      bar.appendChild(tab);
     }
   }
 
@@ -1691,7 +1705,13 @@
     function (event) {
       var target = event.target;
       if (!(target instanceof Element)) return;
-      if (!target.closest('.tj-onesys-tab')) return;
+      var tab = target.closest('.van-tabbar-item');
+      if (!tab) return;
+      var labelEl = tab.querySelector('.van-tabbar-item__text');
+      var label = (labelEl || tab).textContent.trim();
+      if (!tab.classList.contains('tj-onesys-tab') && label !== '1 系统' && label !== '我的') {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
