@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.5.14
+// @version      2.6.8
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -16,6 +16,13 @@
   'use strict';
 
   if (window.top !== window.self) return;
+
+  var APP_MODE = !!window.TongjiApp;
+  if (APP_MODE) {
+    try {
+      document.documentElement.classList.add('tj-app-mode');
+    } catch (e) {}
+  }
 
   var MOBILE_MAX = 768;
   var ACTIVE_COLOR = 'rgb(64, 92, 173)';
@@ -100,9 +107,10 @@
   var CSS = [
     '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:#f6f7fb;color:#2b3b4e;overflow:hidden;box-sizing:border-box}',
     '#tj-func-panel.tj-open{display:block}',
-    '.tj-func-settings{position:absolute;top:8px;left:8px;z-index:30;display:none;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-    '.tj-func-settings.tj-show{display:flex}',
+    '.tj-func-settings{position:absolute;top:8px;left:8px;z-index:30;display:none;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 10px 0 8px;border:0;border-radius:17px;background:#f2f5f9;color:#606266;font-size:13px;font-weight:500;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-settings.tj-show{display:inline-flex}',
     '.tj-func-settings svg{display:block}',
+    '.tj-func-settings span{display:block;line-height:1}',
     '.tj-func-close{position:absolute;top:8px;right:8px;z-index:30;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:20px;line-height:34px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '.tj-func-body{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:56px 12px 24px;box-sizing:border-box}',
     '.tj-func-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-content:start}',
@@ -226,6 +234,7 @@
     '.van-tabbar{background:rgba(255,255,255,.72) !important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}',
     '.van-tabbar-item.tj-onesys-hidden{display:none !important}',
     '.van-tabbar-item.tj-sched-hidden{display:none !important}',
+    '.van-tabbar-item.tj-orig-hidden{display:none !important}',
     /* ===== 加载超过 3s 时的刷新按钮 ===== */
     '#tj-a4-refresh{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:1500;display:none;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:#405CAD;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px rgba(64,92,173,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '#tj-a4-refresh.tj-show{display:inline-flex}',
@@ -238,7 +247,14 @@
     '#tj-all4u-ttb .tj-ttb-item svg{display:block;flex:0 0 auto}',
     '#tj-all4u-ttb .tj-ttb-item span{display:block;white-space:nowrap}',
     '#tj-all4u-ttb .tj-ttb-item.tj-active{color:rgb(64,92,173)}',
-    '#tj-all4u-ttb .tj-ttb-item.tj-active svg{color:rgb(46,92,173)}'
+    '#tj-all4u-ttb .tj-ttb-item.tj-active svg{color:rgb(46,92,173)}',
+    /* ===== App 模式：隐藏站点 tabbar，面板贴底 ===== */
+    /* 隐藏门户首页轮播（含“移动门户意见反馈”） */
+    '.my-swipe{display:none !important}',
+    'html.tj-app-mode .van-tabbar,html.tj-app-mode .van-tabbar__placeholder{display:none !important}',
+    'html.tj-app-mode #tj-func-panel,html.tj-app-mode #tj-sched-panel{bottom:0 !important}',
+    'html.tj-app-mode .tj-func-close,html.tj-app-mode .tj-sc-close{display:none !important}',
+    'html.tj-app-mode #tj-a4-refresh{bottom:calc(14px + env(safe-area-inset-bottom,0px)) !important}'
   ].join('');
 
   /* ================= 状态 ================= */
@@ -279,8 +295,9 @@
     panel = document.createElement('div');
     panel.id = 'tj-func-panel';
     panel.innerHTML =
-      '<button type="button" class="tj-func-settings" aria-label="设置">' +
-      '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>' +
+      '<button type="button" class="tj-func-settings" aria-label="我的">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>' +
+      '<span>我的</span>' +
       '</button>' +
       '<button type="button" class="tj-func-close" aria-label="关闭">×</button>' +
       '<div class="tj-func-body"></div>' +
@@ -395,16 +412,6 @@
 
     var grid = document.createElement('div');
     grid.className = 'tj-func-grid';
-    grid.appendChild(
-      buildTile({ icon: '👤', label: '我的' }, function () {
-        var appBridge = getAppBridge();
-        if (appBridge && typeof appBridge.openSettings === 'function') {
-          appBridge.openSettings();
-          return;
-        }
-        window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
-      })
-    );
     main.forEach(function (item) {
       grid.appendChild(
         buildTile(item, function () {
@@ -501,42 +508,7 @@
   }
 
   function setTabActive(active) {
-    var bar = document.querySelector('.van-tabbar');
-    if (!bar) return;
-
-    Array.prototype.forEach.call(
-      bar.querySelectorAll('.van-tabbar-item'),
-      function (item) {
-        var icon = item.querySelector('.van-tabbar-item__icon div');
-        if (item.classList.contains('tj-func-tab')) {
-          item.style.color = active ? ACTIVE_COLOR : INACTIVE_COLOR;
-          if (icon) icon.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
-          return;
-        }
-
-        if (active) {
-          if (!item.dataset.tjPrevColor) {
-            item.dataset.tjPrevColor = item.style.color || '';
-          }
-          item.style.color = INACTIVE_COLOR;
-          if (icon) {
-            if (!icon.dataset.tjPrevColor) {
-              icon.dataset.tjPrevColor = icon.style.color || '';
-            }
-            icon.style.color = INACTIVE_COLOR;
-          }
-        } else {
-          if (item.dataset.tjPrevColor) {
-            item.style.color = item.dataset.tjPrevColor;
-            delete item.dataset.tjPrevColor;
-          }
-          if (icon && icon.dataset.tjPrevColor) {
-            icon.style.color = icon.dataset.tjPrevColor;
-            delete icon.dataset.tjPrevColor;
-          }
-        }
-      }
-    );
+    updateSiteTabsActive();
   }
 
   function openPanel() {
@@ -592,6 +564,7 @@
   }
 
   function checkLoadingState() {
+    if (location.protocol === 'file:') return;
     if (!isMobile()) {
       if (refreshBtn) refreshBtn.classList.remove('tj-show');
       stuckSince = 0;
@@ -1389,33 +1362,7 @@
   }
 
   function setSchedTabActive(active) {
-    var bar = document.querySelector('.van-tabbar');
-    if (!bar) return;
-    Array.prototype.forEach.call(bar.querySelectorAll('.van-tabbar-item'), function (item) {
-      var icon = item.querySelector('.van-tabbar-item__icon div');
-      if (item.classList.contains('tj-sched-tab')) {
-        item.style.color = active ? ACTIVE_COLOR : INACTIVE_COLOR;
-        if (icon) icon.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
-        return;
-      }
-      if (active) {
-        if (!item.dataset.tjPrevColor) item.dataset.tjPrevColor = item.style.color || '';
-        item.style.color = INACTIVE_COLOR;
-        if (icon) {
-          if (!icon.dataset.tjPrevColor) icon.dataset.tjPrevColor = icon.style.color || '';
-          icon.style.color = INACTIVE_COLOR;
-        }
-      } else {
-        if (item.dataset.tjPrevColor) {
-          item.style.color = item.dataset.tjPrevColor;
-          delete item.dataset.tjPrevColor;
-        }
-        if (icon && icon.dataset.tjPrevColor) {
-          icon.style.color = icon.dataset.tjPrevColor;
-          delete icon.dataset.tjPrevColor;
-        }
-      }
-    });
+    updateSiteTabsActive();
   }
 
   function openSched() {
@@ -1451,46 +1398,206 @@
     '<path d="M3 10h18M8 3v4M16 3v4"></path>' +
     '</svg>';
 
-  function applySchedTab() {
+  var SITE_TABS = [
+    { key: 'one', label: '1 系统' },
+    { key: 'portal', label: '门户' },
+    { key: 'func', label: '功能' },
+    { key: 'sched', label: '日程' }
+  ];
+
+  function ensureTab() {
+    if (APP_MODE) return;
+    if (!isMobile()) {
+      if (panelOpen) closePanel();
+      if (sched.open) closeSched();
+      Array.prototype.forEach.call(document.querySelectorAll('.tj-own-tab'), function (el) { el.remove(); });
+      Array.prototype.forEach.call(document.querySelectorAll('.van-tabbar-item.tj-orig-hidden'), function (el) {
+        el.classList.remove('tj-orig-hidden');
+      });
+      return;
+    }
     var bar = document.querySelector('.van-tabbar');
     if (!bar) return;
 
-    // 隐藏站点自带的“任务”tab，改为自建“日程”tab（避免 Vue 重渲染丢失 class 导致点击失效）
+    // 隐藏站点自带的“任务”“我的”，由自建 tab 替代
     Array.prototype.forEach.call(bar.querySelectorAll('.van-tabbar-item'), function (el) {
-      if (
-        el.classList.contains('tj-func-tab') ||
-        el.classList.contains('tj-sched-tab') ||
-        el.classList.contains('tj-onesys-tab')
-      ) {
-        return;
-      }
+      if (el.classList.contains('tj-own-tab')) return;
       var textEl = el.querySelector('.van-tabbar-item__text');
       var label = (textEl || el).textContent.trim();
-      if (label === '任务') el.classList.add('tj-sched-hidden');
+      if (label === '任务' || label === '我的') el.classList.add('tj-orig-hidden');
     });
 
-    if (!bar.querySelector('.tj-sched-tab')) {
-      var tab = document.createElement('div');
-      tab.className = 'van-tabbar-item tj-sched-tab';
-      tab.style.color = INACTIVE_COLOR;
-      tab.innerHTML =
+    ['func', 'sched', 'one'].forEach(function (key) {
+      if (bar.querySelector('.tj-own-tab[data-key="' + key + '"]')) return;
+      var label = key === 'func' ? '功能' : key === 'sched' ? '日程' : '1 系统';
+      var el = document.createElement('div');
+      el.className = 'van-tabbar-item tj-own-tab';
+      el.setAttribute('data-key', key);
+      el.style.color = INACTIVE_COLOR;
+      el.innerHTML =
         '<div class="van-tabbar-item__icon">' +
-        '<div class="tj-sched-icon">' + CAL_ICON + '</div>' +
+        '<div class="tj-sched-icon">' + SUB_TAB_ICONS[key] + '</div>' +
         '</div>' +
-        '<div class="van-tabbar-item__text"><span>日程</span></div>';
-      tab.addEventListener('click', function (event) {
+        '<div class="van-tabbar-item__text"><span>' + label + '</span></div>';
+      el.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
-        if (sched.open) {
-          closeSched();
+        if (key === 'func') {
+          if (panelOpen) closePanel(); else openPanel();
+        } else if (key === 'sched') {
+          if (sched.open) closeSched(); else openSched();
         } else {
-          openSched();
+          if (panelOpen) closePanel();
+          if (sched.open) closeSched();
+          window.location.href = 'https://1.tongji.edu.cn/workbench#tj_home=1';
         }
       });
-      bar.appendChild(tab);
+      bar.appendChild(el);
+    });
+
+    updateSiteTabsActive();
+  }
+
+  function updateSiteTabsActive() {
+    var bar = document.querySelector('.van-tabbar');
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.querySelectorAll('.tj-own-tab'), function (item) {
+      var key = item.getAttribute('data-key');
+      var active = false;
+      if (key === 'func') active = panelOpen;
+      else if (key === 'sched') active = sched.open;
+      item.style.color = active ? ACTIVE_COLOR : INACTIVE_COLOR;
+      var svg = item.querySelector('svg');
+      if (svg) svg.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
+    });
+  }
+
+  /* ================= 移动门户子页面：自注入底部导航 ================= */
+  var ALL4U_ROUTES = {
+    home: '/tj-portal/page/mobile/index',
+    hall: '/tj-portal/page/mobile/home'
+  };
+
+  var ONESYS_ICON =
+    '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+    '<path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3z"/>' +
+    '<path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8z"/>' +
+    '</svg>';
+
+  var SUB_TAB_ICONS = {
+    home:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M12 3.2 2.6 11.3a.8.8 0 0 0 .5 1.4H5v7.1c0 .4.3.7.7.7h4.1v-5.6h4.4v5.6h4.1c.4 0 .7-.3.7-.7v-7.1h1.9a.8.8 0 0 0 .5-1.4L12 3.2z"/>' +
+      '<rect x="10.3" y="14" width="3.4" height="6.5" fill="#fff"/>' +
+      '</svg>',
+    hall:
+      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
+      '<rect x="2.5" y="4" width="19" height="15" rx="3" fill="currentColor"/>' +
+      '<path d="M6.5 13.5l3.2-4 3 2.8 4.6-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>',
+    func:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+      '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/>' +
+      '<rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>' +
+      '</svg>',
+    sched:
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="5" width="18" height="16" rx="3"/>' +
+      '<path d="M3 10h18M8 3v4M16 3v4"/>' +
+      '</svg>',
+    one: ONESYS_ICON
+  };
+
+  var SUB_TABS = [
+    { key: 'home', label: '首页' },
+    { key: 'hall', label: '大厅' },
+    { key: 'func', label: '功能' },
+    { key: 'sched', label: '日程' },
+    { key: 'one', label: '1 系统' }
+  ];
+
+  function ensureSubpageTabbar() {
+    var existing = document.getElementById('tj-all4u-ttb');
+    var siteBar = document.querySelector('.van-tabbar');
+
+    if (APP_MODE) {
+      if (existing) existing.remove();
+      document.documentElement.classList.remove('tj-all4u-ttb-on');
+      return;
     }
 
-    if (sched.open) setSchedTabActive(true);
+    if (!isMobile() || siteBar) {
+      if (existing) existing.remove();
+      document.documentElement.classList.remove('tj-all4u-ttb-on');
+      return;
+    }
+    if (!document.body) return;
+
+    if (!existing) {
+      existing = document.createElement('nav');
+      existing.id = 'tj-all4u-ttb';
+      existing.setAttribute('aria-label', '底部导航');
+      SUB_TABS.forEach(function (tab) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tj-ttb-item';
+        btn.setAttribute('data-tab', tab.key);
+        btn.innerHTML = SUB_TAB_ICONS[tab.key] + '<span>' + tab.label + '</span>';
+        btn.addEventListener('click', function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          onSubTabClick(tab.key);
+        });
+        existing.appendChild(btn);
+      });
+      document.body.appendChild(existing);
+    }
+
+    document.documentElement.classList.add('tj-all4u-ttb-on');
+    updateSubTabActive();
+  }
+
+  function onSubTabClick(key) {
+    if (key === 'func') {
+      if (panelOpen) closePanel(); else openPanel();
+      return;
+    }
+    if (key === 'sched') {
+      if (sched.open) closeSched(); else openSched();
+      return;
+    }
+    if (key === 'one') {
+      if (panelOpen) closePanel();
+      if (sched.open) closeSched();
+      window.location.href = 'https://1.tongji.edu.cn/workbench#tj_home=1';
+      return;
+    }
+    var path = ALL4U_ROUTES[key];
+    if (!path) return;
+    if (panelOpen) closePanel();
+    if (sched.open) closeSched();
+    if (window.location.pathname === path) return;
+    window.location.href = 'https://all4u.tongji.edu.cn' + path;
+  }
+
+  function updateSubTabActive() {
+    var el = document.getElementById('tj-all4u-ttb');
+    if (!el) return;
+    var path = window.location.pathname;
+    Array.prototype.forEach.call(el.querySelectorAll('.tj-ttb-item'), function (item) {
+      var key = item.getAttribute('data-tab');
+      var active = false;
+      if (key === 'func') active = panelOpen;
+      else if (key === 'sched') active = sched.open;
+      else if (key === 'home') active = !panelOpen && !sched.open && path.indexOf(ALL4U_ROUTES.home) === 0;
+      else if (key === 'hall') active = !panelOpen && !sched.open && path.indexOf(ALL4U_ROUTES.hall) === 0;
+      item.classList.toggle('tj-active', active);
+      item.style.color = active ? ACTIVE_COLOR : INACTIVE_COLOR;
+      var svg = item.querySelector('svg');
+      if (svg) svg.style.color = active ? ICON_ACTIVE_COLOR : INACTIVE_COLOR;
+    });
   }
 
   /* ================= “1 系统” tab 点击：跳转 1 系统主页 ================= */
@@ -1692,6 +1799,30 @@
       if (sched.open) closeSched();
     });
   }
+
+  // 供 App 原生底部导航调用
+  window.__tjToggleFunc = function () {
+    if (panelOpen) {
+      closePanel();
+    } else {
+      openPanel();
+    }
+  };
+  window.__tjToggleSched = function () {
+    if (sched.open) {
+      closeSched();
+    } else {
+      openSched();
+    }
+  };
+  window.__tjActiveTab = function () {
+    if (panelOpen) return 'func';
+    if (sched.open) return 'sched';
+    var p = window.location.pathname;
+    if (p.indexOf('/mobile/index') !== -1) return 'home';
+    if (p.indexOf('/mobile/home') !== -1) return 'hall';
+    return '';
+  };
 
   function boot() {
     if (document.readyState === 'loading') {

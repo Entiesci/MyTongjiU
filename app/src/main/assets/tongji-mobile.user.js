@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.1.8
+// @version      2.2.1
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -115,10 +115,7 @@
       }
 
       .edu-header .edu-header-left .float-left {
-        display: flex;
-        flex: 0 0 34px;
-        align-items: center;
-        float: none !important;
+        display: none !important;
       }
 
       .edu-header .show-menus-btn {
@@ -549,7 +546,7 @@
         align-items: center;
         justify-content: center;
         height: 28px;
-        margin-left: 4px;
+        margin-left: 0;
         padding: 0 8px;
         border: 0;
         border-radius: 14px;
@@ -3813,7 +3810,6 @@
         autoMenuOpened = true;
       } else {
         autoMenuClicked = false;
-        autoOpenTopMenu();
       }
     }, 150);
   }
@@ -4500,7 +4496,6 @@
     enhanceTimetable();
     equalizeTimetableHeights();
     moveSelectionColumnsToEnd();
-    autoOpenTopMenu();
     decorateTopMenu();
     ensureMenuMineTile();
     arrangeTopMenu();
@@ -4528,7 +4523,6 @@
     attributeFilter: ['style', 'class']
   });
 
-  setupSwipeGestures();
   setupNoticeMoreLink();
   setupTimetableCourseSwitch();
   schedule();
@@ -4537,7 +4531,6 @@
   enhanceTimetable();
   equalizeTimetableHeights();
   moveSelectionColumnsToEnd();
-  autoOpenTopMenu();
   decorateTopMenu();
   ensureMenuMineTile();
   arrangeTopMenu();

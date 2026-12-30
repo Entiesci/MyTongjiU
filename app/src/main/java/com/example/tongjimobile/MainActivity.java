@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.text.TextUtils;
 import android.view.View;
@@ -28,6 +30,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -56,7 +59,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.json.JSONObject;
 
@@ -65,6 +70,12 @@ public class MainActivity extends AppCompatActivity {
     private static final String HOME_URL = "https://1.tongji.edu.cn/";
     private static final String SCRIPT_URL = "https://1.tongji.edu.cn";
     private static final String ALL4U_URL = "https://all4u.tongji.edu.cn";
+    private static final String ALL4U_INDEX_URL =
+            "https://all4u.tongji.edu.cn/tj-portal/page/mobile/index";
+    private static final String ALL4U_HOME_URL =
+            "https://all4u.tongji.edu.cn/tj-portal/page/mobile/home";
+    private static final String WORKBENCH_HOME_URL =
+            "https://1.tongji.edu.cn/workbench#tj_home=1";
     private static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/Entiesci/MyTongjiU/releases/latest";
 
@@ -99,6 +110,41 @@ public class MainActivity extends AppCompatActivity {
             "  }\n" +
             "  if (document.documentElement) { start(); } else { document.addEventListener('DOMContentLoaded', start); }\n" +
             "})();\n";
+
+    private final Map<String, View> navItems = new LinkedHashMap<>();
+    private final Map<String, ImageView> navIcons = new LinkedHashMap<>();
+    private final Map<String, TextView> navLabels = new LinkedHashMap<>();
+    private final Handler navHandler = new Handler(Looper.getMainLooper());
+    private boolean navPolling = false;
+    private String navActive = "";
+    private View refreshButton;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable showRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (refreshButton != null) refreshButton.setVisibility(View.VISIBLE);
+        }
+    };
+    private final Runnable navPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!navPolling || webView == null) return;
+            webView.evaluateJavascript(
+                    "(window.__tjActiveTab?window.__tjActiveTab():'')",
+                    value -> {
+                        String key = "";
+                        if (value != null && value.length() >= 2 && value.startsWith("\"")) {
+                            key = value.substring(1, value.length() - 1);
+                        }
+                        if (!key.equals(navActive)) {
+                            navActive = key;
+                            updateNavActive(key);
+                        }
+                    }
+            );
+            navHandler.postDelayed(this, 500);
+        }
+    };
 
     private WebView webView;
     private ProgressBar progressBar;
@@ -203,13 +249,22 @@ public class MainActivity extends AppCompatActivity {
             webView.reload();
         });
 
+        setupNavBar();
+        refreshButton = findViewById(R.id.refreshButton);
+        if (refreshButton != null) {
+            refreshButton.setOnClickListener(v -> {
+                refreshButton.setVisibility(View.GONE);
+                if (webView != null) webView.reload();
+            });
+        }
         configureWebView();
         injectUserscript();
         injectTabbar();
         injectAll4uScript();
-        injectMenuSettingsButton();
         String openUrl = getIntent().getStringExtra("open_url");
-        webView.loadUrl(TextUtils.isEmpty(openUrl) ? HOME_URL : openUrl);
+        webView.loadUrl(TextUtils.isEmpty(openUrl)
+                ? "file:///android_asset/func.html"
+                : openUrl);
         checkForUpdatesOnLaunch();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -239,7 +294,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setAllowFileAccess(false);
+        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true);
@@ -511,6 +567,62 @@ public class MainActivity extends AppCompatActivity {
         return result;
     }
 
+    private void setupNavBar() {
+        String[] keys = {"home", "hall", "func", "sched", "onesys"};
+        int[] itemIds = {
+                R.id.navHome, R.id.navHall, R.id.navFunc, R.id.navSched, R.id.navOne
+        };
+        int[] iconIds = {
+                R.id.navHomeIcon, R.id.navHallIcon, R.id.navFuncIcon,
+                R.id.navSchedIcon, R.id.navOneIcon
+        };
+        int[] labelIds = {
+                R.id.navHomeLabel, R.id.navHallLabel, R.id.navFuncLabel,
+                R.id.navSchedLabel, R.id.navOneLabel
+        };
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            View item = findViewById(itemIds[i]);
+            navItems.put(key, item);
+            navIcons.put(key, findViewById(iconIds[i]));
+            navLabels.put(key, findViewById(labelIds[i]));
+            item.setOnClickListener(v -> onNavClick(key));
+        }
+        updateNavActive("");
+    }
+
+    private void onNavClick(String key) {
+        if (webView == null) return;
+        if ("home".equals(key)) {
+            webView.loadUrl(ALL4U_INDEX_URL);
+        } else if ("hall".equals(key)) {
+            webView.loadUrl(ALL4U_HOME_URL);
+        } else if ("onesys".equals(key)) {
+            webView.loadUrl(WORKBENCH_HOME_URL);
+        } else if ("func".equals(key)) {
+            webView.loadUrl("file:///android_asset/func.html");
+        } else if ("sched".equals(key)) {
+            webView.loadUrl("file:///android_asset/sched.html");
+        }
+    }
+
+    private void scheduleNavRefresh() {
+        navHandler.removeCallbacks(navPoll);
+        navHandler.postDelayed(navPoll, 250);
+    }
+
+    private void updateNavActive(String activeKey) {
+        int active = ContextCompat.getColor(this, R.color.nav_active);
+        int inactive = ContextCompat.getColor(this, R.color.nav_inactive);
+        for (String key : navItems.keySet()) {
+            boolean on = key.equals(activeKey);
+            ImageView icon = navIcons.get(key);
+            TextView label = navLabels.get(key);
+            if (icon != null) icon.setColorFilter(on ? active : inactive);
+            if (label != null) label.setTextColor(on ? active : inactive);
+        }
+    }
+
     private String loadAsset(String name) {
         try (InputStream input = getAssets().open(name);
              BufferedReader reader = new BufferedReader(
@@ -626,12 +738,29 @@ public class MainActivity extends AppCompatActivity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             progressBar.setVisibility(View.GONE);
+            refreshHandler.removeCallbacks(showRefreshRunnable);
+            if (refreshButton != null) refreshButton.setVisibility(View.GONE);
+            scheduleNavRefresh();
 
             if (!injectedAtStart && !userscript.isEmpty()) {
                 view.evaluateJavascript(userscript, null);
             }
             if (url != null && url.startsWith(ALL4U_URL) && !all4uScript.isEmpty()) {
                 view.evaluateJavascript(all4uScript, null);
+            }
+            if (url != null && url.startsWith("file:///android_asset/") && !all4uScript.isEmpty()) {
+                view.evaluateJavascript(all4uScript, null);
+                if (url.endsWith("func.html")) {
+                    view.evaluateJavascript(
+                            "setTimeout(function(){if(window.__tjToggleFunc)window.__tjToggleFunc();},200);",
+                            null
+                    );
+                } else if (url.endsWith("sched.html")) {
+                    view.evaluateJavascript(
+                            "setTimeout(function(){if(window.__tjToggleSched)window.__tjToggleSched();},200);",
+                            null
+                    );
+                }
             }
             if (url != null && url.startsWith(SCRIPT_URL) && !tabbarScript.isEmpty()) {
                 view.evaluateJavascript(tabbarScript, null);
@@ -737,6 +866,9 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (webView != null) webView.onResume();
+        navPolling = true;
+        navHandler.removeCallbacks(navPoll);
+        navHandler.post(navPoll);
     }
 
     private boolean isDarkMode() {
@@ -748,11 +880,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        navPolling = false;
+        navHandler.removeCallbacks(navPoll);
         if (webView != null) webView.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        refreshHandler.removeCallbacks(showRefreshRunnable);
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;

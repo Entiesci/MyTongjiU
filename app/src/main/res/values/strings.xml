@@ -35,4 +35,11 @@
     <string name="go_download">前往下载</string>
     <string name="cancel">取消</string>
     <string name="unknown">未知</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_hall">大厅</string>
+    <string name="nav_func">功能</string>
+    <string name="nav_sched">日程</string>
+    <string name="nav_one">1 系统</string>
+    <string name="nav_portal">门户</string>
+    <string name="refresh">刷新</string>
 </resources>

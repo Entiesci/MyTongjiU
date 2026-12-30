@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.tongjimobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "2.1.2"
+        versionCode = 18
+        versionName = "3.0.0"
     }
 
     buildTypes {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.4.3
+// @version      1.5.2
 // @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 1 系统 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -14,6 +14,13 @@
   'use strict';
 
   if (window.top !== window.self) return;
+
+  var APP_MODE = !!window.TongjiApp;
+  if (APP_MODE) {
+    try {
+      document.documentElement.classList.add('tj-app-mode');
+    } catch (e) {}
+  }
 
   // 进入 1 系统主页时，清除上次停留的页面记录，避免被重定向回旧页面
   try {
@@ -174,7 +181,43 @@
     '.tj-sc-sheet-close{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:16px;line-height:28px;text-align:center;cursor:pointer}',
     '.tj-sc-sheet-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0;font-size:11px;color:#606266}',
     '.tj-sc-sheet-body{font-size:13px;line-height:1.7;color:#4a5568;word-break:break-word}',
-    '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}'
+    '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
+    /* ===== App 模式：页面铺满 WebView ===== */
+    'html.tj-app-mode #tj-sched-panel{bottom:0 !important}',
+    'html.tj-app-mode #tj-func-panel{bottom:0 !important}',
+    '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:#f6f7fb;color:#2b3b4e;overflow:hidden;box-sizing:border-box}',
+    '#tj-func-panel.tj-open{display:block}',
+    '.tj-func-settings{position:absolute;top:8px;left:8px;z-index:30;display:none;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-settings.tj-show{display:flex}',
+    '.tj-func-settings svg{display:block}',
+    '.tj-func-close{position:absolute;top:8px;right:8px;z-index:30;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:20px;line-height:34px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-body{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:56px 12px 24px;box-sizing:border-box}',
+    '.tj-func-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-content:start}',
+    '.tj-func-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;height:92px;padding:8px 4px;border:1px solid #eef1f5;border-radius:14px;background:rgba(255,255,255,.78);box-sizing:border-box;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-tile:active{background:#dbeafe}',
+    '.tj-func-tile__icon{display:flex;align-items:center;justify-content:center;width:100%;height:34px;font-size:28px;line-height:1}',
+    '.tj-func-tile__label{width:100%;margin-top:6px;font-size:12px;line-height:1.3;color:#2b3b4e;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}',
+    '.tj-func-other-title{margin:8px 2px 0;padding:10px 2px 2px;border-top:1px solid #e9eef5;color:#8a94a3;font-size:13px;font-weight:600;line-height:1.4;text-align:left}',
+    '.tj-func-other-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}',
+    '.tj-func-row{display:flex;align-items:center;height:46px;padding:0 12px;border:1px solid #eef1f5;border-radius:10px;background:rgba(255,255,255,.78);box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-row:active{background:#dbeafe}',
+    '.tj-func-row__icon{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin-right:8px;font-size:20px;line-height:1}',
+    '.tj-func-row__label{flex:1;min-width:0;font-size:13px;line-height:1.3;color:#2b3b4e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-mask{position:absolute;inset:0;z-index:10;display:none;background:rgba(15,23,42,.32)}',
+    '.tj-func-card{position:absolute;top:50%;left:50%;z-index:20;display:none;flex-direction:column;width:min(320px,calc(100% - 32px));max-height:74%;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 16px 48px rgba(20,40,80,.24);transform:translate(-50%,-50%);box-sizing:border-box}',
+    '#tj-func-panel.tj-card-open .tj-func-mask{display:block}',
+    '#tj-func-panel.tj-card-open .tj-func-card{display:flex}',
+    '.tj-func-card-head{position:relative;flex:0 0 auto;padding:14px 46px 10px;border-bottom:1px solid #eef1f5;background:#fff;box-sizing:border-box}',
+    '.tj-func-card-title{overflow:hidden;color:#2b3b4e;font-size:15px;font-weight:600;line-height:1.4;text-align:center;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-back,.tj-func-card-close{position:absolute;top:8px;z-index:25;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#f2f5f9;color:#606266;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-back{left:8px;font-size:20px}',
+    '.tj-func-card-close{right:8px}',
+    '.tj-func-card-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 12px;box-sizing:border-box}',
+    '.tj-func-item{display:flex;align-items:center;height:44px;padding:0 24px 0 12px;border-radius:8px;font-size:14px;color:#2b3b4e;box-sizing:border-box;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}',
+    '.tj-func-item:active{background:#eef3ff}',
+    '.tj-func-item__text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.tj-func-item__arrow{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#c0c4cc;font-size:16px}',
+    '.tj-func-empty{padding:24px;text-align:center;color:#909399;font-size:13px}',
   ].join('');
 
   var bar = null;
@@ -879,13 +922,9 @@
 
   function openSched() {
     if (!isMobile()) return;
-    var menu = document.querySelector('.edu-menus-box');
-    if (menu) {
-      var closeBtn = menu.querySelector('.menus-box .el-dialog__headerbtn');
-      if (closeBtn) closeBtn.click();
-    }
+    if (panelOpen) closeFuncPanel();
     ensureSchedPanel();
-    var height = bar ? Math.round(bar.getBoundingClientRect().height) : 56;
+    var height = APP_MODE ? 0 : (bar ? Math.round(bar.getBoundingClientRect().height) : 56);
     sched.panel.style.bottom = height + 'px';
     sched.panel.classList.add('tj-open');
     sched.open = true;
@@ -947,6 +986,11 @@
       return;
     }
 
+    if (key === 'hall') {
+      window.location.href = ALL4U_BASE + '#tj-tab=hall';
+      return;
+    }
+
     if (key === 'func') {
       toggleMenu();
       return;
@@ -962,12 +1006,8 @@
     }
 
     if (key === 'onesys') {
+      if (panelOpen) closeFuncPanel();
       if (sched.open) closeSched();
-      var menu = document.querySelector('.edu-menus-box');
-      if (menu) {
-        var closeBtn = menu.querySelector('.menus-box .el-dialog__headerbtn');
-        if (closeBtn) closeBtn.click();
-      }
       var path = window.location.pathname;
       if (path !== '/workbench') {
         window.location.href = WORKBENCH_URL + '#tj_home=1';
@@ -977,26 +1017,310 @@
       }
       return;
     }
-    if (key === 'hall') {
-      window.location.href = ALL4U_BASE + '#tj-tab=hall';
+  }
+
+var OTHER_KEYS = [
+    '主修专业确认',
+    '启迪-领域/主修专业确认',
+    '迎新',
+    '我的语言强化班',
+    '对外交流'
+  ];
+
+  var MENU = [{"label":"消息通知","children":[{"label":"帮助中心","value":"/helpCenter"},{"label":"消息中心（新）","value":"/MessageCenterNew"},{"label":"我的申请","value":"/StudentRollCheck"},{"label":"通知公告","value":"/myAnnouncement"},{"label":"校历","value":"/schoolCalendars"},{"label":"下载历史","value":"/systemMessage"}],"icon":"📢"},{"label":"资源管理","children":[{"label":"教室使用情况报表","value":"/classroomUsageReport"}],"icon":"🗂️"},{"label":"我的学籍","children":[{"label":"我的信息","value":"/StudentBaseInfo"},{"label":"下载学籍模板文件","value":"/modelFilesManage"},{"label":"补办学生证","value":"/xszbb"}],"icon":"🎓"},{"label":"主修专业确认","children":[{"label":"学业成绩(百分制)排名","value":"/studentScoreRank"},{"label":"志愿填报","value":"/volunteerFilling"},{"label":"录取状态查询","value":"/enrollStatusQuery"},{"label":"类内面试考核安排查询","value":"/InterviewArrangeQuery"},{"label":"类内特色评测考核安排查询","value":"/featureArrangeQuery"},{"label":"类内综合成绩查询","value":"/interResultRankingNew"},{"label":"跨类面试考核安排查询","value":"/CrossInterviewArrangeQuery"},{"label":"跨类特色评测考核安排查询","value":"/crossFeatureArrangeQuery"},{"label":"跨类录取确认","value":"/EnrollConfirm"}],"icon":"✅"},{"label":"启迪-领域/主修专业确认","children":[{"label":"志愿填报","value":"/qd/studentVolunteer"},{"label":"特色评测环节材料上传","value":"/qd/studentMaterial"},{"label":"特色评测考核安排查询","value":"/qd/studentSpecialExam"},{"label":"综合成绩查询","value":"/qd/studentComprehensiveScore"},{"label":"录取状态查询","value":"/qd/studentAdmissionResult"}],"icon":"🧭"},{"label":"我的培养","children":[{"label":"我的培养方案","value":"/myBclCultureScheme"},{"label":"我的培养计划","value":"/traningPlanMy"}],"icon":"📚"},{"label":"我的选课","children":[{"label":"个人选课","value":"/studentElect"},{"label":"本研互选选课","value":"/BkElcMutualStudentElection"},{"label":"个人课表","value":"/GraduateStudentTimeTable"},{"label":"专业课表","value":"/StudentMajorTimeTable"},{"label":"全校课表","value":"/taskResultQuery"},{"label":"教学进度查询","value":"/auditProgressList"},{"label":"重修缴费","value":"/RetakeStuPay"},{"label":"期中退课","value":"/MidTermWithdrawalCourses"},{"label":"申请跨学科选课","value":"/CroElcMutualApply"},{"label":"申请本研互选","value":"/BkElcMutualApply"}],"icon":"📝"},{"label":"我的考试","children":[{"label":"我的考试","value":"/StuExamEnquiries"},{"label":"申请重考","value":"/applyMakeupExam"}],"icon":"🧪"},{"label":"我的成绩","children":[{"label":"免听申请(新)","value":"/newEXLApply"},{"label":"免修申请","value":"/EXLApplication"},{"label":"选课网我的成绩","value":"/oldStysteMyGrades"},{"label":"申请校内学分认定","value":"/InSchoolCreditApplication"},{"label":"申请校外学分认定","value":"/offCampusCreditApplication"}],"icon":"🏆"},{"label":"迎新","children":[{"label":"我的迎新任务","value":"/welcome"},{"label":"我的入学考试信息","value":"/myExam"}],"icon":"🎉"},{"label":"我的导师","children":[{"label":"新生导师","children":[{"label":"新生见面会","value":"/schoolTutorMeeting"},{"label":"我的导师","value":"/mySchoolTutor"},{"label":"申请导师","value":"/schoolTutorApply"}]},{"label":"学院导师","children":[{"label":"学院导师信息查询","value":"/collegeTutorMessage"},{"label":"我的导师","value":"/myCollegeTutor"},{"label":"申请导师","value":"/collegeTutorApply"}]},{"label":"互选导师","children":[{"label":"互选导师库查询","value":"/libraryQuery"},{"label":"申请互选导师","value":"/mutualApply"},{"label":"我的互选导师","value":"/myMutualTutor"},{"label":"导师指导记录","value":"/mutualTurorRecord"},{"label":"(学生新增)导师指导记录","value":"/tutorGuidMg"}]},{"label":"启迪导师","children":[{"label":"互选导师库查询","value":"/tms/studentTutor"},{"label":"申请互选导师","value":"/tms/studentApplyTutor"},{"label":"我的互选导师","value":"/tms/studentMyTutor"},{"label":"导师指导记录","value":"/tms/studentGuideRecord"}]}],"icon":"👨‍🏫"},{"label":"我的语言强化班","value":"/StrengtheningClass","children":[{"label":"语言强化班报名","value":"/scStudentRegistration"}],"icon":"🌐"},{"label":"教学大纲","children":[{"label":"教学大纲查询","value":"/undergraduateQuery"}],"icon":"📖"},{"label":"我的实习","value":"/practiceManagement","children":[{"label":"申请分散实习","value":"/dispersionPracticeApply"},{"label":"申请实践重修","value":"/practiceReworkManagement"}],"icon":"🧑‍💻"},{"label":"竞赛及考试","children":[{"label":"普通话等级考试报名","value":"/studentsRegist"},{"label":"信息技术水平报名","value":"/computerStuRegistration"},{"label":"国家汉字应用水平考试报名","value":"/studentsRegistr"},{"label":"我的学科竞赛成绩","value":"/myCompetitionResults"},{"label":"竞赛报名","value":"/examinationRegistration"},{"label":"我的竞赛成绩","value":"/myResults"}],"icon":"🏅"},{"label":"创新创业","children":[{"label":"竞赛目录查询","value":"/competitionAwards"},{"label":"申请成果记录","children":[{"label":"申请创新创业成果","value":"/resultApply"},{"label":"我的申请","value":"/resultApplication"},{"label":"创新创业成果记录","value":"/resultRecord"}]},{"label":"申请校级课程认定","children":[{"label":"申请《创新创业实践》课程认定","value":"/curriculumIdentification"},{"label":"我的申请","value":"/identificationApplication"}]},{"label":"申请院级课程认定","children":[{"label":"申请《创新创业能力拓展项目》课程认定","value":"/abilityCourseApplyList"},{"label":"我的申请","value":"/abilityCourseApplication"}]}],"icon":"💡"},{"label":"对外交流","children":[{"label":"申请对外交流","value":"/UGIEExchangeApplication"},{"label":"申请学分认定","value":"/UGIECreditApplication"}],"icon":"✈️"},{"label":"毕业设计","children":[{"label":"自拟课题申报","value":"/stuDeclareSubject"},{"label":"学生选题","value":"/studentTopic"},{"label":"查看任务书","value":"/taskView"},{"label":"申请课题变更","value":"/topicChange"},{"label":"提交开题报告","value":"/submitOpeningReport"},{"label":"提交中期检查","value":"/submitMidTermCheck"},{"label":"提交毕业设计（论文）","value":"/submitGraduationDesign"},{"label":"下载毕业设计相关文件","value":"/graduationDesignPrint"},{"label":"查看答辩安排","value":"/viewReplyArrangement"},{"label":"延期答辩申请","value":"/studentDefenceDelayApply"},{"label":"上传归档材料","value":"/archiveMaterials"}],"icon":"🎯"},{"label":"进阶式(微辅修)","children":[{"label":"我的报名","value":"/mySign"},{"label":"进阶式选课缴费","value":"/minorStudentPay"},{"label":"我的进阶式成绩","value":"/myMinorScore"}],"icon":"📈"},{"label":"社会实践课","children":[{"label":"我的成绩","value":"/inquiryResults"}],"icon":"🤝"},{"label":"外部系统","children":[{"label":"Canvas平台","value":"https://canvas.tongji.edu.cn/"},{"label":"云课堂教学系统","value":"https://courses.tongji.edu.cn"},{"label":"智慧树SPOC","value":"https://ids.tongji.edu.cn:8443/nidp/oauth/nam/authz?scope=profile&response_type=code&redirect_uri=http%3A%2F%2Foc.zhihuishu.com%2Foauth%2Fcallback%2Ftongji&client_id=8a40d497-8625-4763-8aeb-644024bb9661"},{"label":"媒资库|录课回看","value":"https://look.tongji.edu.cn"}],"icon":"🔗"}];
+
+  function getAppBridge() {
+    try {
+      if (window.TongjiApp) return window.TongjiApp;
+      if (typeof unsafeWindow !== 'undefined' && unsafeWindow.TongjiApp) {
+        return unsafeWindow.TongjiApp;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+
+  function navigate(value) {
+    var url = String(value || '').trim();
+    if (!url) return;
+    url = url.replace(/&amp;/g, '&');
+    if (/^https?:\/\//i.test(url)) {
+      window.location.href = url;
+      return;
+    }
+    if (url.charAt(0) !== '/') url = '/' + url;
+    window.location.href = 'https://1.tongji.edu.cn' + url;
+  }
+
+
+  var panel = null;
+  var panelOpen = false;
+  var listStack = [];
+
+  /* ================= 面板 ================= */
+  function ensurePanel() {
+    if (panel && panel.isConnected) return panel;
+
+    panel = document.createElement('div');
+    panel.id = 'tj-func-panel';
+    panel.innerHTML =
+      '<button type="button" class="tj-func-settings" aria-label="设置">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg>' +
+      '</button>' +
+      '<button type="button" class="tj-func-close" aria-label="关闭">×</button>' +
+      '<div class="tj-func-body"></div>' +
+      '<div class="tj-func-mask"></div>' +
+      '<div class="tj-func-card">' +
+      '<div class="tj-func-card-head">' +
+      '<button type="button" class="tj-func-back" aria-label="返回">‹</button>' +
+      '<div class="tj-func-card-title"></div>' +
+      '<button type="button" class="tj-func-card-close" aria-label="关闭">×</button>' +
+      '</div>' +
+      '<div class="tj-func-card-list"></div>' +
+      '</div>';
+
+    panel.querySelector('.tj-func-close').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      closePanel();
+    });
+    panel.querySelector('.tj-func-settings').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      var appBridge = getAppBridge();
+      if (appBridge && typeof appBridge.openSettings === 'function') {
+        appBridge.openSettings();
+      }
+    });
+    panel.querySelector('.tj-func-back').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      goBack();
+    });
+    panel.querySelector('.tj-func-card-close').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCard();
+    });
+    panel.querySelector('.tj-func-mask').addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCard();
+    });
+
+    document.body.appendChild(panel);
+    return panel;
+  }
+
+  function buildTile(item, onClick) {
+    var tile = document.createElement('div');
+    tile.className = 'tj-func-tile';
+
+    var icon = document.createElement('div');
+    icon.className = 'tj-func-tile__icon';
+    icon.textContent = item.icon || '📌';
+
+    var label = document.createElement('div');
+    label.className = 'tj-func-tile__label';
+    label.textContent = item.label;
+
+    tile.appendChild(icon);
+    tile.appendChild(label);
+    tile.addEventListener('click', onClick);
+    return tile;
+  }
+
+  function buildRow(item, onClick) {
+    var row = document.createElement('div');
+    row.className = 'tj-func-row';
+
+    var icon = document.createElement('div');
+    icon.className = 'tj-func-row__icon';
+    icon.textContent = item.icon || '📌';
+
+    var label = document.createElement('div');
+    label.className = 'tj-func-row__label';
+    label.textContent = item.label;
+
+    row.appendChild(icon);
+    row.appendChild(label);
+    row.addEventListener('click', onClick);
+    return row;
+  }
+
+  function openItem(item) {
+    if (item.children && item.children.length) {
+      openList(item);
+    } else if (item.value) {
+      navigate(item.value);
     }
   }
 
-  function toggleMenu() {
-    if (sched.open) closeSched();
-    var menu = document.querySelector('.edu-menus-box');
-    if (menu) {
-      var closeBtn = menu.querySelector('.menus-box .el-dialog__headerbtn');
-      if (closeBtn) {
-        closeBtn.click();
-      } else {
-        var toggle = document.querySelector('.edu-header .show-menus-btn');
-        if (toggle) toggle.click();
-      }
-      return;
+  function renderGrid() {
+    if (!panel) return;
+    closeCard();
+    var settingsBtn = panel.querySelector('.tj-func-settings');
+    if (settingsBtn) {
+      var appBridge = getAppBridge();
+      settingsBtn.classList.toggle(
+        'tj-show',
+        !!(appBridge && typeof appBridge.openSettings === 'function')
+      );
     }
-    var btn = document.querySelector('.edu-header .show-menus-btn');
-    if (btn) btn.click();
+    var body = panel.querySelector('.tj-func-body');
+    body.innerHTML = '';
+    body.scrollTop = 0;
+
+    var main = MENU.filter(function (item) {
+      return OTHER_KEYS.indexOf(item.label) === -1;
+    });
+    var other = MENU.filter(function (item) {
+      return OTHER_KEYS.indexOf(item.label) !== -1;
+    });
+
+    var grid = document.createElement('div');
+    grid.className = 'tj-func-grid';
+    grid.appendChild(
+      buildTile({ icon: '👤', label: '我的' }, function () {
+        var appBridge = getAppBridge();
+        if (appBridge && typeof appBridge.openSettings === 'function') {
+          appBridge.openSettings();
+          return;
+        }
+        window.location.href = 'https://all4u.tongji.edu.cn/tj-portal/page/mobile/my';
+      })
+    );
+    main.forEach(function (item) {
+      grid.appendChild(
+        buildTile(item, function () {
+          openItem(item);
+        })
+      );
+    });
+    body.appendChild(grid);
+
+    if (other.length) {
+      var otherTitle = document.createElement('div');
+      otherTitle.className = 'tj-func-other-title';
+      otherTitle.textContent = '其它';
+      body.appendChild(otherTitle);
+
+      var list = document.createElement('div');
+      list.className = 'tj-func-other-list';
+      other.forEach(function (item) {
+        list.appendChild(
+          buildRow(item, function () {
+            openItem(item);
+          })
+        );
+      });
+      body.appendChild(list);
+    }
+  }
+
+  function renderList(item) {
+    if (!panel) return;
+    var title = panel.querySelector('.tj-func-card-title');
+    var list = panel.querySelector('.tj-func-card-list');
+    title.textContent = item.label;
+    list.innerHTML = '';
+    list.scrollTop = 0;
+
+    var children = item.children || [];
+    children.forEach(function (child) {
+      var row = document.createElement('div');
+      row.className = 'tj-func-item';
+
+      var text = document.createElement('span');
+      text.className = 'tj-func-item__text';
+      text.textContent = child.label;
+      row.appendChild(text);
+
+      var hasChildren = child.children && child.children.length;
+      if (hasChildren || !child.value) {
+        var arrow = document.createElement('span');
+        arrow.className = 'tj-func-item__arrow';
+        arrow.textContent = '›';
+        row.appendChild(arrow);
+      }
+
+      row.addEventListener('click', function () {
+        if (hasChildren) {
+          listStack.push(child);
+          renderList(child);
+        } else if (child.value) {
+          navigate(child.value);
+        }
+      });
+
+      list.appendChild(row);
+    });
+
+    if (!children.length) {
+      var empty = document.createElement('div');
+      empty.className = 'tj-func-empty';
+      empty.textContent = '暂无内容';
+      list.appendChild(empty);
+    }
+
+    panel.classList.add('tj-card-open');
+  }
+
+  function openList(item) {
+    listStack = [item];
+    renderList(item);
+  }
+
+  function closeCard() {
+    if (panel) panel.classList.remove('tj-card-open');
+    listStack = [];
+  }
+
+  function goBack() {
+    listStack.pop();
+    if (listStack.length) {
+      renderList(listStack[listStack.length - 1]);
+    } else {
+      closeCard();
+    }
+  }
+
+
+  function openFuncPanel() {
+    if (!isMobile()) return;
+    ensureStyle();
+    if (sched.open) closeSched();
+    ensurePanel();
+    renderGrid();
+    listStack = [];
+    var height = APP_MODE ? 0 : (bar ? Math.round(bar.getBoundingClientRect().height) : 56);
+    panel.style.bottom = height + 'px';
+    panel.classList.add('tj-open');
+    panelOpen = true;
+    updateActive();
+  }
+
+  function closeFuncPanel() {
+    closeCard();
+    if (panel) panel.classList.remove('tj-open');
+    panelOpen = false;
+    updateActive();
+  }
+
+  function openPanel() {
+    openFuncPanel();
+  }
+
+  function closePanel() {
+    closeFuncPanel();
+  }
+
+  function toggleMenu() {
+    if (panelOpen) {
+      closeFuncPanel();
+    } else {
+      openFuncPanel();
+    }
   }
 
   function updateActive() {
@@ -1006,10 +1330,10 @@
     Array.prototype.forEach.call(bar.querySelectorAll('.tj-ttb-item'), function (item) {
       var key = item.getAttribute('data-tab');
       var active = key === 'func'
-        ? menuOpen
+        ? panelOpen
         : key === 'sched'
           ? sched.open
-          : key === 'onesys' && !menuOpen && !sched.open;
+          : key === 'onesys' && !panelOpen && !sched.open;
       item.classList.toggle('tj-active', active);
       item.style.color = active ? ACTIVE_TEXT : INACTIVE;
       var svg = item.querySelector('svg');
@@ -1019,6 +1343,13 @@
 
   function ensureBar() {
     ensureStyle();
+
+    // App 内使用原生底部导航栏，不再注入网页 tabbar
+    if (window.TongjiApp) {
+      if (bar) bar.classList.remove('tj-show');
+      document.documentElement.classList.remove('tj-ttb-on');
+      return;
+    }
 
     var loggedIn = !!document.querySelector('.edu-header');
 
@@ -1054,27 +1385,11 @@
   }
 
   function maybeOpenLaunchMenu() {
+    // App 启动时只消费一次“功能”标记，不再自动弹出旧版面板；功能页由原生 tabbar 打开
     try {
       if (!window.TongjiApp || typeof window.TongjiApp.consumeLaunchFunc !== 'function') return;
-      if (!window.TongjiApp.consumeLaunchFunc()) return;
-    } catch (e) {
-      return;
-    }
-    var tries = 0;
-    var timer = setInterval(function () {
-      tries += 1;
-      if (document.querySelector('.edu-menus-box')) {
-        clearInterval(timer);
-        return;
-      }
-      if (tries > 40) {
-        clearInterval(timer);
-        return;
-      }
-      if (tries % 3 !== 1) return;
-      var btn = document.querySelector('.edu-header .show-menus-btn');
-      if (btn) btn.click();
-    }, 300);
+      window.TongjiApp.consumeLaunchFunc();
+    } catch (e) {}
   }
 
   function init() {
@@ -1091,6 +1406,23 @@
     });
     window.addEventListener('resize', schedule);
   }
+
+  // 供 App 原生底部导航调用
+  window.__tjToggleFunc = function () {
+    toggleMenu();
+  };
+  window.__tjToggleSched = function () {
+    if (sched.open) {
+      closeSched();
+    } else {
+      openSched();
+    }
+  };
+  window.__tjActiveTab = function () {
+    if (panelOpen) return 'func';
+    if (sched.open) return 'sched';
+    return 'onesys';
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
