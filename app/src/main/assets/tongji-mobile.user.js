@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统手机适配（全量）
 // @namespace    local.tongji.mobile
-// @version      2.1.1
+// @version      2.1.3
 // @author       eirikr
 // @license      MIT
 // @copyright    2026, eirikr
@@ -3737,7 +3737,9 @@
   let autoMenuAttempts = 0;
 
   function autoOpenTopMenu() {
-    if (autoMenuOpened) return;
+    // 不再自动打开菜单（任何页面都不自动打开）
+    autoMenuOpened = true;
+    return;
     try {
       if (sessionStorage.getItem('tj_skip_auto_menu') === '1') {
         sessionStorage.removeItem('tj_skip_auto_menu');

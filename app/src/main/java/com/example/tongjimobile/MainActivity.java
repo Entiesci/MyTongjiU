@@ -49,15 +49,21 @@ import androidx.webkit.WebViewFeature;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.json.JSONObject;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String HOME_URL = "https://1.tongji.edu.cn/";
     private static final String SCRIPT_URL = "https://1.tongji.edu.cn";
+    private static final String ALL4U_URL = "https://all4u.tongji.edu.cn";
 
     private static final String MENU_SETTINGS_SCRIPT =
             "(function () {\n" +
@@ -98,6 +104,9 @@ public class MainActivity extends AppCompatActivity {
 
     private String userscript = "";
     private boolean injectedAtStart = false;
+    private String tabbarScript = "";
+    private String all4uScript = "";
+    private static boolean launchFuncConsumed = false;
     private int appliedNightMode;
 
     private ValueCallback<Uri[]> filePathCallback;
@@ -192,6 +201,8 @@ public class MainActivity extends AppCompatActivity {
 
         configureWebView();
         injectUserscript();
+        injectTabbar();
+        injectAll4uScript();
         injectMenuSettingsButton();
         webView.loadUrl(HOME_URL);
 
@@ -282,6 +293,34 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void injectTabbar() {
+        tabbarScript = loadAsset("tongji-tabbar.user.js");
+        if (tabbarScript.isEmpty()) return;
+        try {
+            WebViewCompat.addDocumentStartJavaScript(
+                    webView,
+                    tabbarScript,
+                    Collections.singleton(SCRIPT_URL)
+            );
+        } catch (Throwable ignored) {
+            // 旧版 WebView 兜底在 onPageFinished 注入
+        }
+    }
+
+    private void injectAll4uScript() {
+        all4uScript = loadAsset("all4u-func-menu.user.js");
+        if (all4uScript.isEmpty()) return;
+        try {
+            WebViewCompat.addDocumentStartJavaScript(
+                    webView,
+                    all4uScript,
+                    Collections.singleton(ALL4U_URL)
+            );
+        } catch (Throwable ignored) {
+            // 旧版 WebView 兜底在 onPageFinished 注入
+        }
+    }
+
     private void injectMenuSettingsButton() {
         try {
             WebViewCompat.addDocumentStartJavaScript(
@@ -301,6 +340,70 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() ->
                     startActivity(new Intent(MainActivity.this, SettingsActivity.class))
             );
+        }
+
+        @JavascriptInterface
+        public boolean consumeLaunchFunc() {
+            if (launchFuncConsumed) return false;
+            launchFuncConsumed = true;
+            return true;
+        }
+
+        @JavascriptInterface
+        public void httpRequest(String method, String url, String body, String requestId) {
+            new Thread(() -> {
+                int status = 0;
+                String text = "";
+                HttpURLConnection conn = null;
+                try {
+                    conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setRequestMethod("GET".equalsIgnoreCase(method) ? "GET" : "POST");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(20000);
+                    conn.setRequestProperty("Accept", "application/json");
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (!TextUtils.isEmpty(cookie)) {
+                        conn.setRequestProperty("Cookie", cookie);
+                    }
+                    if (body != null && !body.isEmpty()) {
+                        conn.setDoOutput(true);
+                        conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                        try (OutputStream os = conn.getOutputStream()) {
+                            os.write(body.getBytes(StandardCharsets.UTF_8));
+                        }
+                    }
+                    status = conn.getResponseCode();
+                    InputStream input = status >= 200 && status < 300
+                            ? conn.getInputStream()
+                            : conn.getErrorStream();
+                    if (input != null) {
+                        try (BufferedReader reader = new BufferedReader(
+                                new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                            StringBuilder builder = new StringBuilder();
+                            String line;
+                            while ((line = reader.readLine()) != null) {
+                                builder.append(line);
+                            }
+                            text = builder.toString();
+                        }
+                    }
+                } catch (Exception ignored) {
+                    status = 0;
+                    text = "";
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                final int finalStatus = status;
+                final String finalText = text;
+                runOnUiThread(() -> {
+                    if (webView == null) return;
+                    String js = "window.__tjAppHttp && window.__tjAppHttp(" +
+                            JSONObject.quote(requestId) + "," +
+                            finalStatus + "," +
+                            JSONObject.quote(finalText) + ");";
+                    webView.evaluateJavascript(js, null);
+                });
+            }).start();
         }
     }
 
@@ -422,6 +525,12 @@ public class MainActivity extends AppCompatActivity {
 
             if (!injectedAtStart && !userscript.isEmpty()) {
                 view.evaluateJavascript(userscript, null);
+            }
+            if (url != null && url.startsWith(ALL4U_URL) && !all4uScript.isEmpty()) {
+                view.evaluateJavascript(all4uScript, null);
+            }
+            if (url != null && url.startsWith(SCRIPT_URL) && !tabbarScript.isEmpty()) {
+                view.evaluateJavascript(tabbarScript, null);
             }
         }
 

@@ -8,12 +8,12 @@
 
 - 包名：`com.example.tongjimobile`
 - App 名称：我的同济大学
-- 版本：`1.4.0`
+- 版本：`1.5.0`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
-- 注入脚本版本：`2.1.1`
-- 入口地址：`https://1.tongji.edu.cn/`
+- 注入脚本：1 系统适配 `2.1.3`、1 系统底部导航 `1.2.0`、移动门户（功能/日程）`2.1.1`
+- 入口地址：`https://1.tongji.edu.cn/`（启动后自动打开“功能”菜单作为首页）
 
 已构建好的调试 APK：
 
@@ -26,7 +26,9 @@ app/build/outputs/apk/debug/app-debug.apk
 ## 已实现功能
 
 - WebView 加载同济教学系统
-- 在 `document_start` 注入 `assets/tongji-mobile.user.js`
+- 在 `document_start` 注入 1 系统适配、1 系统底部导航和 all4u 移动门户脚本
+- App 启动后自动打开“功能”菜单（1 系统菜单）作为首页
+- 底部导航可在 1 系统与 all4u 移动门户之间切换，含“功能”菜单与“日程”（校历）
 - 保留用户脚本中的全部手机端适配：
   - 图标矩阵菜单
   - 通知全屏详情、毛玻璃标题栏
