@@ -19,6 +19,11 @@
     color: #2b3b4e;
   }
   h1 { margin: 0; font-size: 24px; font-weight: 600; }
+  .app-icon { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 6px 18px rgba(0,0,0,.12); display: block; }
+  .app-version { font-size: 13px; color: #7a869a; letter-spacing: .3px; }
+  @media (prefers-color-scheme: dark) {
+    .app-version { color: #9aa4b2; }
+  }
   a {
     display: inline-flex;
     align-items: center;
@@ -38,6 +43,8 @@
 </style>
 </head>
 <body>
+  <img class="app-icon" src="icon.svg" alt="我的同济大学图标">
+  <div class="app-version">v3.0.0</div>
   <h1>我的同济大学</h1>
   <a href="MyTongjiU.apk" download>下载 APK</a>
 </body>
