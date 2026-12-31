@@ -9,7 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +20,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.text.TextUtils;
+import android.view.PixelCopy;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -30,6 +33,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -74,6 +78,7 @@ public class MainActivity extends AppCompatActivity {
             "https://all4u.tongji.edu.cn/tj-portal/page/mobile/index";
     private static final String ALL4U_HOME_URL =
             "https://all4u.tongji.edu.cn/tj-portal/page/mobile/home";
+    private static final String STAR_URL = "https://star.tongji.edu.cn/app/";
     private static final String WORKBENCH_HOME_URL =
             "https://1.tongji.edu.cn/workbench#tj_home=1";
     private static final String LATEST_RELEASE_API =
@@ -117,6 +122,19 @@ public class MainActivity extends AppCompatActivity {
     private final Handler navHandler = new Handler(Looper.getMainLooper());
     private boolean navPolling = false;
     private String navActive = "";
+    private String currentUrl = "";
+    private ImageView navBlur;
+    private FrameLayout navBarView;
+    private final Handler blurHandler = new Handler(Looper.getMainLooper());
+    private boolean blurPolling = false;
+    private final Runnable blurPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!blurPolling) return;
+            captureNavBlur();
+            blurHandler.postDelayed(this, 700);
+        }
+    };
     private View refreshBox;
     private long loaderSince = 0;
     private final Runnable navPoll = new Runnable() {
@@ -124,7 +142,7 @@ public class MainActivity extends AppCompatActivity {
         public void run() {
             if (!navPolling || webView == null) return;
             webView.evaluateJavascript(
-                    "(document.querySelector('.frame-loader')?1:0)",
+                    "(function(){var l=document.querySelector('.frame-loader');if(!l)return 0;var cs=getComputedStyle(l);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return 0;var r=l.getBoundingClientRect();return (r.width>0&&r.height>0)?1:0;})()",
                     value -> {
                         boolean loading = "1".equals(value);
                         if (loading) {
@@ -137,19 +155,26 @@ public class MainActivity extends AppCompatActivity {
                                         }
                     }
             );
-            webView.evaluateJavascript(
-                    "(window.__tjActiveTab?window.__tjActiveTab():'')",
-                    value -> {
-                        String key = "";
-                        if (value != null && value.length() >= 2 && value.startsWith("\"")) {
-                            key = value.substring(1, value.length() - 1);
+            if (currentUrl.contains("star.tongji.edu.cn")) {
+                if (!"hall".equals(navActive)) {
+                    navActive = "hall";
+                    updateNavActive("hall");
+                }
+            } else {
+                webView.evaluateJavascript(
+                        "(window.__tjActiveTab?window.__tjActiveTab():'')",
+                        value -> {
+                            String key = "";
+                            if (value != null && value.length() >= 2 && value.startsWith("\"")) {
+                                key = value.substring(1, value.length() - 1);
+                            }
+                            if (!key.equals(navActive)) {
+                                navActive = key;
+                                updateNavActive(key);
+                            }
                         }
-                        if (!key.equals(navActive)) {
-                            navActive = key;
-                            updateNavActive(key);
-                        }
-                    }
-            );
+                );
+            }
             navHandler.postDelayed(this, 500);
         }
     };
@@ -163,6 +188,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean injectedAtStart = false;
     private String tabbarScript = "";
     private String all4uScript = "";
+    private String starScript = "";
     private static boolean launchFuncConsumed = false;
     private boolean updateDialogShown = false;
     private int appliedNightMode;
@@ -258,17 +284,24 @@ public class MainActivity extends AppCompatActivity {
         });
 
         setupNavBar();
+        navBlur = findViewById(R.id.navBlur);
+        navBarView = findViewById(R.id.navBar);
         refreshBox = findViewById(R.id.refreshBox);
-        if (refreshBox != null) {
-            refreshBox.setOnClickListener(v -> {
-                refreshBox.setVisibility(View.GONE);
-                if (webView != null) webView.reload();
-            });
-        }
+        View.OnClickListener retryLoad = v -> {
+            if (refreshBox != null) refreshBox.setVisibility(View.GONE);
+            loaderSince = 0;
+            if (webView != null) webView.reload();
+        };
+        if (refreshBox != null) refreshBox.setOnClickListener(retryLoad);
+        View refreshButton = findViewById(R.id.refreshButton);
+        if (refreshButton != null) refreshButton.setOnClickListener(retryLoad);
+        View refreshTip = findViewById(R.id.refreshTip);
+        if (refreshTip != null) refreshTip.setOnClickListener(retryLoad);
         configureWebView();
         injectUserscript();
         injectTabbar();
         injectAll4uScript();
+        injectStarScript();
         String openUrl = getIntent().getStringExtra("open_url");
         if ("sched".equals(getIntent().getStringExtra("open_tab"))) {
             openUrl = "file:///android_asset/sched.html";
@@ -388,6 +421,20 @@ public class MainActivity extends AppCompatActivity {
                     webView,
                     all4uScript,
                     Collections.singleton(ALL4U_URL)
+            );
+        } catch (Throwable ignored) {
+            // 旧版 WebView 兜底在 onPageFinished 注入
+        }
+    }
+
+    private void injectStarScript() {
+        starScript = loadAsset("star-tabbar.user.js");
+        if (starScript.isEmpty()) return;
+        try {
+            WebViewCompat.addDocumentStartJavaScript(
+                    webView,
+                    starScript,
+                    Collections.singleton("https://star.tongji.edu.cn")
             );
         } catch (Throwable ignored) {
             // 旧版 WebView 兜底在 onPageFinished 注入
@@ -584,6 +631,81 @@ public class MainActivity extends AppCompatActivity {
         return result;
     }
 
+    /** 取 WebView 底部一条（tabbar 覆盖区域）截图并模糊，作为亚克力背景。 */
+    private void captureNavBlur() {
+        try {
+            if (webView == null || navBlur == null || navBarView == null) return;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+            int w = webView.getWidth();
+            int h = webView.getHeight();
+            int barH = navBarView.getHeight();
+            if (w <= 0 || h <= 0 || barH <= 0) return;
+            int top = Math.max(0, h - barH);
+            int[] loc = new int[2];
+            webView.getLocationInWindow(loc);
+            Rect src = new Rect(loc[0], loc[1] + top, loc[0] + w, loc[1] + h);
+            Bitmap raw = Bitmap.createBitmap(w, h - top, Bitmap.Config.ARGB_8888);
+            PixelCopy.request(getWindow(), src, raw, result -> {
+                if (result != PixelCopy.SUCCESS) return;
+                Bitmap blurred = blurAndScale(raw);
+                if (blurred != null && navBlur != null) navBlur.setImageBitmap(blurred);
+            }, blurHandler);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Bitmap blurAndScale(Bitmap raw) {
+        try {
+            int sw = 40;
+            int sh = Math.max(3, Math.round(sw * (float) raw.getHeight() / raw.getWidth()));
+            Bitmap small = Bitmap.createScaledBitmap(raw, sw, sh, true);
+            int[] px = new int[sw * sh];
+            small.getPixels(px, 0, sw, 0, 0, sw, sh);
+            for (int pass = 0; pass < 2; pass++) {
+                px = boxBlur(px, sw, sh, 2);
+            }
+            Bitmap small2 = Bitmap.createBitmap(px, sw, sh, Bitmap.Config.ARGB_8888);
+            return Bitmap.createScaledBitmap(small2, raw.getWidth(), raw.getHeight(), true);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int[] boxBlur(int[] src, int w, int h, int r) {
+        int[] tmp = new int[w * h];
+        int[] out = new int[w * h];
+        int div = 2 * r + 1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int a = 0, rr = 0, g = 0, b = 0;
+                for (int dx = -r; dx <= r; dx++) {
+                    int xx = Math.min(w - 1, Math.max(0, x + dx));
+                    int c = src[y * w + xx];
+                    a += (c >>> 24);
+                    rr += (c >> 16) & 0xff;
+                    g += (c >> 8) & 0xff;
+                    b += c & 0xff;
+                }
+                tmp[y * w + x] = ((a / div) << 24) | ((rr / div) << 16) | ((g / div) << 8) | (b / div);
+            }
+        }
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int a = 0, rr = 0, g = 0, b = 0;
+                for (int dy = -r; dy <= r; dy++) {
+                    int yy = Math.min(h - 1, Math.max(0, y + dy));
+                    int c = tmp[yy * w + x];
+                    a += (c >>> 24);
+                    rr += (c >> 16) & 0xff;
+                    g += (c >> 8) & 0xff;
+                    b += c & 0xff;
+                }
+                out[y * w + x] = ((a / div) << 24) | ((rr / div) << 16) | ((g / div) << 8) | (b / div);
+            }
+        }
+        return out;
+    }
+
     private void setupNavBar() {
         String[] keys = {"home", "hall", "func", "sched", "onesys"};
         int[] itemIds = {
@@ -613,7 +735,7 @@ public class MainActivity extends AppCompatActivity {
         if ("home".equals(key)) {
             webView.loadUrl(ALL4U_INDEX_URL);
         } else if ("hall".equals(key)) {
-            webView.loadUrl(ALL4U_HOME_URL);
+            webView.loadUrl(STAR_URL);
         } else if ("onesys".equals(key)) {
             webView.loadUrl(WORKBENCH_HOME_URL);
         } else if ("func".equals(key)) {
@@ -749,6 +871,11 @@ public class MainActivity extends AppCompatActivity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             progressBar.setVisibility(View.GONE);
+            currentUrl = url == null ? "" : url;
+            if (currentUrl.contains("star.tongji.edu.cn")) {
+                navActive = "hall";
+                updateNavActive("hall");
+            }
             scheduleNavRefresh();
 
             if (!injectedAtStart && !userscript.isEmpty()) {
@@ -756,6 +883,9 @@ public class MainActivity extends AppCompatActivity {
             }
             if (url != null && url.startsWith(ALL4U_URL) && !all4uScript.isEmpty()) {
                 view.evaluateJavascript(all4uScript, null);
+            }
+            if (url != null && url.contains("star.tongji.edu.cn") && !starScript.isEmpty()) {
+                view.evaluateJavascript(starScript, null);
             }
             if (url != null && url.startsWith("file:///android_asset/") && !all4uScript.isEmpty()) {
                 view.evaluateJavascript(all4uScript, null);
@@ -882,6 +1012,9 @@ public class MainActivity extends AppCompatActivity {
         navPolling = true;
         navHandler.removeCallbacks(navPoll);
         navHandler.post(navPoll);
+        blurPolling = true;
+        blurHandler.removeCallbacks(blurPoll);
+        blurHandler.postDelayed(blurPoll, 300);
     }
 
     private boolean isDarkMode() {
@@ -893,6 +1026,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        blurPolling = false;
+        blurHandler.removeCallbacks(blurPoll);
         navPolling = false;
         navHandler.removeCallbacks(navPoll);
         if (webView != null) webView.onPause();

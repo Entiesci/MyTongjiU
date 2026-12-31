@@ -14,4 +14,5 @@
     <color name="widget_border">#E3E8F0</color>
     <color name="widget_text">#2B3B4E</color>
     <color name="widget_muted">#7A869A</color>
+    <color name="nav_tint">#66FFFFFF</color>
 </resources>

@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
+import android.view.View;
 import android.widget.Button;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -90,7 +91,9 @@ public class SettingsActivity extends AppCompatActivity {
             finish();
         });
 
-        findViewById(R.id.addWidgetButton).setOnClickListener(v -> requestPinWidget());
+        findViewById(R.id.addWidgetButton).setOnClickListener(v -> requestPinWidget(TodayWidgetProvider.class));
+        View addQuick = findViewById(R.id.addQuickWidgetButton);
+        if (addQuick != null) addQuick.setOnClickListener(v -> requestPinWidget(QuickWidgetProvider.class));
         checkUpdateButton = findViewById(R.id.checkUpdateButton);
         updateStatus = findViewById(R.id.updateStatus);
         checkUpdateButton.setOnClickListener(v -> checkForUpdates());
@@ -212,7 +215,7 @@ public class SettingsActivity extends AppCompatActivity {
         return getString(R.string.unknown);
     }
 
-    private void requestPinWidget() {
+    private void requestPinWidget(Class<?> providerClass) {
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 showWidgetUnsupported();
@@ -223,7 +226,7 @@ public class SettingsActivity extends AppCompatActivity {
                 showWidgetUnsupported();
                 return;
             }
-            ComponentName provider = new ComponentName(this, TodayWidgetProvider.class);
+            ComponentName provider = new ComponentName(this, providerClass);
             boolean requested = manager.requestPinAppWidget(provider, null, null);
             if (requested) {
                 Toast.makeText(this, R.string.add_widget_requested, Toast.LENGTH_SHORT).show();

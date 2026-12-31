@@ -359,6 +359,15 @@
                         android:backgroundTint="@color/ic_launcher_background"
                         android:text="@string/add_widget"
                         android:textColor="@color/white" />
+
+                    <Button
+                        android:id="@+id/addQuickWidgetButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:backgroundTint="@color/ic_launcher_background"
+                        android:text="@string/add_quick_widget"
+                        android:textColor="@color/white" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_background"
-    android:orientation="vertical">
+    android:background="@color/app_background">
 
     <FrameLayout
         android:id="@+id/webContainer"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent">
 
         <WebView
             android:id="@+id/webView"
@@ -62,7 +60,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="14dp"
+            android:layout_marginLeft="14dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginRight="14dp"
+            android:layout_marginBottom="70dp"
             android:gravity="end"
             android:orientation="vertical"
             android:visibility="gone">
@@ -94,12 +95,30 @@
         </LinearLayout>
     </FrameLayout>
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/navBar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@color/card_background"
-        android:orientation="horizontal">
+        android:layout_gravity="bottom">
+
+        <ImageView
+            android:id="@+id/navBlur"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <FrameLayout
+            android:id="@+id/navTint"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/nav_tint" />
+
+        <LinearLayout
+            android:id="@+id/navItems"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
 
         <LinearLayout
             android:id="@+id/navHome"
@@ -145,7 +164,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:contentDescription="@string/nav_hall"
-                android:src="@drawable/ic_nav_hall"
+                android:src="@drawable/ic_nav_star"
                 app:tint="@color/nav_inactive" />
 
             <TextView
@@ -241,5 +260,6 @@
                 android:textColor="@color/nav_inactive"
                 android:textSize="11sp" />
         </LinearLayout>
-    </LinearLayout>
-</LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

@@ -35,8 +35,8 @@
     <string name="go_download">前往下载</string>
     <string name="cancel">取消</string>
     <string name="unknown">未知</string>
-    <string name="nav_home">首页</string>
-    <string name="nav_hall">大厅</string>
+    <string name="nav_home">门户</string>
+    <string name="nav_hall">卓越星</string>
     <string name="nav_func">功能</string>
     <string name="nav_sched">日程</string>
     <string name="nav_one">1 系统</string>
@@ -54,4 +54,10 @@
     <string name="add_widget">添加「今日日程」到桌面</string>
     <string name="add_widget_unsupported">当前桌面不支持一键添加，请长按桌面空白处，在「小组件」里找到「今日日程」添加</string>
     <string name="add_widget_requested">已请求添加到桌面，请在桌面上确认</string>
+    <string name="quick_widget_name">快捷入口</string>
+    <string name="quick_widget_desc">空间预约 / 日程 / 消息中心 快捷入口</string>
+    <string name="quick_space">空间预约</string>
+    <string name="quick_sched">日程</string>
+    <string name="quick_msg">消息中心</string>
+    <string name="add_quick_widget">添加「快捷入口」到桌面</string>
 </resources>

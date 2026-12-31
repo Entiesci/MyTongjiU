@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济 1 系统 · 底部导航
 // @namespace    local.tongji.tabbar
-// @version      1.5.3
+// @version      1.5.7
 // @description  在 1 系统手机端底部加入 首页 / 大厅 / 功能 / 日程（校历）/ 1 系统 导航栏；日程为内置校历；App 启动时自动打开“功能”（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -41,8 +41,8 @@
   var WORKBENCH_URL = 'https://1.tongji.edu.cn/workbench';
 
   var TABS = [
-    { key: 'home', label: '首页' },
-    { key: 'hall', label: '大厅' },
+    { key: 'home', label: '门户' },
+    { key: 'hall', label: '卓越星' },
     { key: 'func', label: '功能' },
     { key: 'sched', label: '日程' },
     { key: 'onesys', label: '1 系统' }
@@ -55,9 +55,8 @@
       '<rect x="10.3" y="14" width="3.4" height="6.5" fill="#fff"/>' +
       '</svg>',
     hall:
-      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
-      '<rect x="2.5" y="4" width="19" height="15" rx="3" fill="currentColor"/>' +
-      '<path d="M6.5 13.5l3.2-4 3 2.8 4.6-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.5 9.5l6.6-.9L12 2.5z"/>' +
       '</svg>',
     func:
       '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
@@ -152,7 +151,7 @@
     '.tj-sc-alert-body{display:flex;flex-direction:column;min-width:0;text-align:left}',
     '.tj-sc-alert-body strong{font-size:12px;color:#2b3b4e;line-height:1.4}',
     '.tj-sc-alert-body small{font-size:10px;color:#8896a7;line-height:1.4}',
-    '.tj-sc-timetable{display:grid;gap:2px}',
+    '.tj-sc-timetable{display:grid;gap:6px 3px}',
     '.tj-sc-sec{display:flex;align-items:center;gap:6px;font-size:9px;color:#98a4b5;padding:2px 0 0 2px}',
     '.tj-sc-sec small{font-size:8px;color:#b3bdca}',
     '.tj-sc-period{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#5a6b82}',
@@ -184,6 +183,7 @@
     '.tj-sched-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px}',
     /* ===== App 模式：页面铺满 WebView ===== */
     'html.tj-app-mode #tj-sched-panel{bottom:0 !important}',
+    'html.tj-app-mode body{padding-bottom:56px !important}',
     'html.tj-app-mode #tj-func-panel{bottom:0 !important}',
     '#tj-func-panel{position:fixed;left:0;right:0;top:0;bottom:50px;z-index:1200;display:none;background:#f6f7fb;color:#2b3b4e;overflow:hidden;box-sizing:border-box}',
     '#tj-func-panel.tj-open{display:block}',
@@ -987,7 +987,7 @@
     }
 
     if (key === 'hall') {
-      window.location.href = ALL4U_BASE + '#tj-tab=hall';
+      window.location.href = 'https://star.tongji.edu.cn/app/';
       return;
     }
 

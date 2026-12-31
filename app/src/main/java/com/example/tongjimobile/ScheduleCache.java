@@ -23,12 +23,17 @@ public final class ScheduleCache {
         public final String time;
         public final String location;
         public final String category;
+        public final int startPeriod;
+        public final int endPeriod;
 
-        Event(String title, String time, String location, String category) {
+        Event(String title, String time, String location, String category,
+              int startPeriod, int endPeriod) {
             this.title = title;
             this.time = time;
             this.location = location;
             this.category = category;
+            this.startPeriod = startPeriod;
+            this.endPeriod = endPeriod;
         }
     }
 
@@ -85,11 +90,15 @@ public final class ScheduleCache {
             if (o == null) continue;
             String title = o.optString("t", "").trim();
             if (title.isEmpty()) continue;
+            int ps = o.optInt("ps", 0);
+            int pe = o.optInt("pe", ps);
             list.add(new Event(
                     title,
                     o.optString("tm", "").trim(),
                     o.optString("l", "").trim(),
-                    o.optString("c", "").trim()
+                    o.optString("c", "").trim(),
+                    ps,
+                    pe
             ));
         }
         return list;
