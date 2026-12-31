@@ -492,7 +492,7 @@ public class MainActivity extends AppCompatActivity {
                 String body = readStream(connection.getInputStream());
                 JSONObject release = new JSONObject(body);
                 String tag = release.optString("tag_name", "").trim();
-                String htmlUrl = release.optString("html_url", "").trim();
+                String htmlUrl = "https://entiesci.github.io/MyTongjiU/";
                 String releaseBody = release.optString("body", "").trim();
                 String latestVersion = tag.replaceFirst("^[vV]", "");
                 String currentVersion = getAppVersion();

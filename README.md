@@ -8,7 +8,7 @@
 
 - 包名：`com.example.tongjimobile`
 - App 名称：我的同济大学
-- 版本：`3.0.1`
+- 版本：`3.0.2`
 - `minSdk`：26
 - `targetSdk`：36
 - `compileSdk`：37
