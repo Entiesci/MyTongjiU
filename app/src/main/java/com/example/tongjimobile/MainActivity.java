@@ -270,6 +270,9 @@ public class MainActivity extends AppCompatActivity {
         injectTabbar();
         injectAll4uScript();
         String openUrl = getIntent().getStringExtra("open_url");
+        if ("sched".equals(getIntent().getStringExtra("open_tab"))) {
+            openUrl = "file:///android_asset/sched.html";
+        }
         webView.loadUrl(TextUtils.isEmpty(openUrl)
                 ? "file:///android_asset/func.html"
                 : openUrl);
@@ -417,6 +420,12 @@ public class MainActivity extends AppCompatActivity {
             if (launchFuncConsumed) return false;
             launchFuncConsumed = true;
             return true;
+        }
+
+        @JavascriptInterface
+        public void saveScheduleCache(String json) {
+            ScheduleCache.save(MainActivity.this, json);
+            TodayWidgetProvider.refreshAll(MainActivity.this);
         }
 
         @JavascriptInterface
@@ -851,6 +860,9 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         String openUrl = intent.getStringExtra("open_url");
+        if ("sched".equals(intent.getStringExtra("open_tab"))) {
+            openUrl = "file:///android_asset/sched.html";
+        }
         if (!TextUtils.isEmpty(openUrl) && webView != null) {
             webView.loadUrl(openUrl);
         }
@@ -866,6 +878,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (webView != null) webView.onResume();
+        TodayWidgetProvider.refreshAll(this);
         navPolling = true;
         navHandler.removeCallbacks(navPoll);
         navHandler.post(navPoll);

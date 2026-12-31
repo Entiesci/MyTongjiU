@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         同济移动门户 · 功能菜单
 // @namespace    local.tongji.all4u
-// @version      2.6.10
+// @version      2.6.11
 // @description  all4u 移动门户：底部导航插入“功能”（1 系统菜单），并把“任务”换成“日程”（校历）（仅手机端）
 // @author       eirikr
 // @license      MIT
@@ -884,6 +884,41 @@
     return map;
   }
 
+  function saveScheduleCache() {
+    var appBridge = getAppBridge();
+    if (!appBridge || typeof appBridge.saveScheduleCache !== 'function') return;
+    try {
+      var days = {};
+      var today = todayKey();
+      var cutoff = ymd(addDays(parseYmd(today), -3));
+      Object.keys(sched.eventMap).forEach(function (key) {
+        if (key < cutoff) return;
+        days[key] = (sched.eventMap[key] || []).map(function (e) {
+          var tm = e.time || '';
+          var m = tm.match(/第\s*(\d+)(?:\s*-\s*(\d+))?\s*节/);
+          if (m) {
+            var a = Number(m[1]);
+            var b = Number(m[2] || m[1]);
+            if (SCHED_TIMES[a - 1] && SCHED_TIMES[b - 1]) {
+              tm = SCHED_TIMES[a - 1][0] + '-' + SCHED_TIMES[b - 1][1];
+            }
+          }
+          return { t: e.title || '', tm: tm, l: e.location || '', c: e.category || '' };
+        });
+      });
+      appBridge.saveScheduleCache(JSON.stringify({
+        updatedAt: Date.now(),
+        semester: sched.semester ? {
+          startDate: sched.semester.startDate,
+          endDate: sched.semester.endDate,
+          totalWeeks: sched.semester.totalWeeks,
+          name: sched.semester.name
+        } : null,
+        days: days
+      }));
+    } catch (err) {}
+  }
+
   function loadSchedData() {
     if (sched.loading) return;
     sched.loading = true;
@@ -952,6 +987,7 @@
           sched.events = events;
           sched.eventMap = buildEventMap(events);
           sched.loadedAt = Date.now();
+          saveScheduleCache();
           sched.loading = false;
           sched.month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
           sched.selected = todayKey();

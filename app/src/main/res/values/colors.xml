@@ -10,4 +10,8 @@
     <color name="text_secondary">#828A94</color>
     <color name="nav_active">#3A7FE8</color>
     <color name="nav_inactive">#989898</color>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_border">#E3E8F0</color>
+    <color name="widget_text">#2B3B4E</color>
+    <color name="widget_muted">#7A869A</color>
 </resources>

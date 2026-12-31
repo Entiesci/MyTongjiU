@@ -1,9 +1,12 @@
 package com.example.tongjimobile;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
@@ -87,6 +90,7 @@ public class SettingsActivity extends AppCompatActivity {
             finish();
         });
 
+        findViewById(R.id.addWidgetButton).setOnClickListener(v -> requestPinWidget());
         checkUpdateButton = findViewById(R.id.checkUpdateButton);
         updateStatus = findViewById(R.id.updateStatus);
         checkUpdateButton.setOnClickListener(v -> checkForUpdates());
@@ -206,6 +210,37 @@ public class SettingsActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
         return getString(R.string.unknown);
+    }
+
+    private void requestPinWidget() {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                showWidgetUnsupported();
+                return;
+            }
+            AppWidgetManager manager = AppWidgetManager.getInstance(this);
+            if (!manager.isRequestPinAppWidgetSupported()) {
+                showWidgetUnsupported();
+                return;
+            }
+            ComponentName provider = new ComponentName(this, TodayWidgetProvider.class);
+            boolean requested = manager.requestPinAppWidget(provider, null, null);
+            if (requested) {
+                Toast.makeText(this, R.string.add_widget_requested, Toast.LENGTH_SHORT).show();
+            } else {
+                showWidgetUnsupported();
+            }
+        } catch (Throwable t) {
+            showWidgetUnsupported();
+        }
+    }
+
+    private void showWidgetUnsupported() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.widget_section)
+                .setMessage(R.string.add_widget_unsupported)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void checkForUpdates() {
